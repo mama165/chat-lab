@@ -32,6 +32,7 @@ object Diagnostics {
     private const val PREFS = "diagnostics"
     private const val KEY_LAST_EXIT = "lastExitSeen"
     private const val KEY_CURRENT_RUN = "currentRun"
+    private const val KEY_INTERRUPTED = "interruptedRun"
     private val lock = Any()
     private val started = System.currentTimeMillis()
     private var installed = false
@@ -61,7 +62,39 @@ object Diagnostics {
             }
         }
         runCatching { readExits(context) }
+        runCatching { markInterruptedIfAny(context) }
         event(context, "appStart", device(context))
+    }
+
+    /** Writes how the run ended ("finished" or "stopped") and forgets the run in progress. */
+    fun endRun(context: Context, reason: String) {
+        event(context, "ended", JSONObject().put("reason", reason))
+        synchronized(lock) { current = null }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_CURRENT_RUN).apply()
+    }
+
+    /**
+     * At a fresh start of the app, a run still open never ended: it was interrupted (paused and then
+     * closed, or stopped without warning). The journal says so; the person sees "to resume".
+     */
+    fun markInterruptedIfAny(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val path = prefs.getString(KEY_CURRENT_RUN, null) ?: return
+        if (synchronized(lock) { current != null }) return
+        runCatching {
+            File(path).appendText(
+                JSONObject().put("at", System.currentTimeMillis()).put("kind", "unexpectedEnd").put("data", JSONObject()).toString() + "\n",
+            )
+        }
+        prefs.edit().remove(KEY_CURRENT_RUN).putBoolean(KEY_INTERRUPTED, true).apply()
+    }
+
+    /** True when the last run was interrupted and not resumed yet. */
+    fun interrupted(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_INTERRUPTED, false)
+
+    fun clearInterrupted(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_INTERRUPTED, false).apply()
     }
 
     /** Starts a new run file; its name is kept, so that a later exit is written in it. */
