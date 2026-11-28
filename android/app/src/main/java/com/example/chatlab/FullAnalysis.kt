@@ -263,6 +263,8 @@ class AnalysisService : Service() {
         val workers = if (total == 0) 0 else (workerGuard?.limit ?: level.workers)
         val cores = Runtime.getRuntime().availableProcessors()
         val threadsPerSession = ThreadBudget.perSession(cores, workers)
+        val mode = AnalysisMode.read(this@AnalysisService)
+        val provider = java.util.concurrent.atomic.AtomicReference("")
         Diagnostics.event(
             this@AnalysisService,
             "threadPlan",
@@ -277,7 +279,9 @@ class AnalysisService : Service() {
                         this@AnalysisService,
                         android.net.Uri.parse(chatlab),
                         threads = threadsPerSession,
-                        onModelDone = { name, millis -> AnalysisProgress.update { it.modelDone(name, millis) } },
+                        mode = mode,
+                        onProvider = { provider.compareAndSet("", it) },
+                        onModelDone ={ name, millis -> AnalysisProgress.update { it.modelDone(name, millis) } },
                         onStage = { stage, millis -> stageTimes.add(stage, millis) },
                         onNativeMemory = { name, before, after ->
                             Diagnostics.event(
@@ -380,7 +384,7 @@ class AnalysisService : Service() {
             ReportStore.saveRun(this@AnalysisService, runReport)
             val samples = recorder?.stop().orEmpty()
             recorder = null
-            RunArchive.save(this@AnalysisService, recordOf(started, runReport, samples, stopped, level, loads.toList(), finalResults, stageTimes.totals(), runDiagnostics, runStartWorkers, runMemoryAtStartMb, threadsPerSession))
+            RunArchive.save(this@AnalysisService, recordOf(started, runReport, samples, stopped, level, loads.toList(), finalResults, stageTimes.totals(), runDiagnostics, runStartWorkers, runMemoryAtStartMb, threadsPerSession, mode, provider.get().ifEmpty { "CPU" }))
             val text = when {
                 stopped -> "Analyse arrêtée : ${runReport.analyzed} photos dans le carnet, ce qui est fait est gardé."
                 runReport.unread > 0 -> "Analyse terminée · ${runReport.analyzed} photos analysées · ${runReport.unread} fichiers non lus"
@@ -447,7 +451,9 @@ class AnalysisService : Service() {
         startWorkers: Int,
         memoryAtStartMb: Long,
         threadsPerSession: Int,
-    ): AnalysisRecord {
+        mode: AnalysisMode,
+        provider: String,
+): AnalysisRecord {
         val info = try {
             packageManager.getPackageInfo(packageName, 0)
         } catch (e: Exception) {
@@ -474,6 +480,8 @@ class AnalysisService : Service() {
             startWorkers = startWorkers,
             memoryAtStartMb = memoryAtStartMb,
             threadsPerSession = threadsPerSession,
+            mode = mode.name,
+            provider = provider,
         )
     }
 

@@ -55,6 +55,10 @@ data class AnalysisRecord(
     val memoryAtStartMb: Long = 0L,
     /** The threads each model session was allowed, from the cores shared by the workers (0 when not kept). */
     val threadsPerSession: Int = 0,
+    /** The mode chosen at the start: "CPU" or "GPU". */
+    val mode: String = "CPU",
+    /** What ran the image model: "CPU", "NNAPI", or "CPU (repli)" when NNAPI was refused. */
+    val provider: String = "CPU",
 ) {
     val durationMs: Long get() = (endMs - startMs).coerceAtLeast(0L)
     val analyzed: Int get() = folders.sumOf { it.analyzed }

@@ -193,6 +193,7 @@ private fun Idle(
     SectionLabel("Dossiers")
     sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
     PerformanceChoice()
+    ModeChoice()
     PrimaryButton("Lancer l'analyse", onClick = onStart, enabled = sources.isNotEmpty())
     if (message.isNotBlank()) {
         Text(message, fontSize = 13.sp, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -223,6 +224,58 @@ private fun FolderNameRow(name: String, onRemove: () -> Unit) {
  * The performance, chosen before the analysis (view 1.5): four choices, the chosen one in blue with
  * its check, and under them how many photos are read at once.
  */
+@Composable
+private fun ModeChoice() {
+    val context = LocalContext.current
+    var chosen by remember { mutableStateOf(AnalysisMode.read(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("Moteur de calcul")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Palette.Line, RoundedCornerShape(50))
+                .background(Color(0xFFF7F8FA), RoundedCornerShape(50))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AnalysisMode.entries.forEach { mode ->
+                val selected = mode == chosen
+                Text(
+                    text = mode.name,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (selected) Color.White else Palette.Accent,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected) Palette.Accent else Color.White, RoundedCornerShape(50))
+                        .clickable {
+                            chosen = mode
+                            AnalysisMode.write(context, mode)
+                        }
+                        .padding(vertical = 10.dp),
+                )
+            }
+        }
+        Text(
+            text = if (chosen == AnalysisMode.CPU) {
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("CPU") }
+                    append(" · calcul sur le processeur. Le réglage sûr, celui de référence.")
+                }
+            } else {
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("GPU") }
+                    append(" · calcul sur la carte graphique. Peut être plus rapide.")
+                }
+            },
+            fontSize = 14.sp,
+            color = Palette.Ink,
+        )
+    }
+}
+
 @Composable
 private fun PerformanceChoice() {
     val context = LocalContext.current
