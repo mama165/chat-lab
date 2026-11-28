@@ -179,8 +179,15 @@ fun StartupSetupPage(missing: List<SetupStep>, onChanged: () -> Unit, onNext: ((
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.height(24.dp))
-        Text("Premiers pas", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-        StepTrail(labels = listOf("Accès", "Workspace", "Photos"), stage = stage)
+        // The photos step is the start screen of view 1.1.3, with its own trail.
+        if (stage < 2 && onNext == null) {
+            Text("Premiers pas", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+            StepTrail(labels = listOf("Accès", "Workspace", "Photos"), stage = stage)
+        }
+        if (stage >= 2 || onNext != null) {
+            PhotosStartStep(onStarted = { onNext?.invoke() })
+            return@Column
+        }
         AnimatedContent(
             targetState = stage,
             transitionSpec = {
@@ -196,8 +203,6 @@ fun StartupSetupPage(missing: List<SetupStep>, onChanged: () -> Unit, onNext: ((
                     found = found,
                     onChoose = pickers.chooseChatlab,
                 )
-                current == 2 -> RecognitionStep(onPickPhotos = pickers.addSource)
-                onNext != null -> FinalCard(folder = photoFolder ?: "vos photos", onNext = onNext)
                 else -> Unit
             }
         }

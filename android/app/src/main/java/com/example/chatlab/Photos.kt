@@ -158,6 +158,45 @@ fun PhotosScreen(
     }
 }
 
+/**
+ * The start screen (view 1.1.3) as the last step of the first launch: the folder is chosen here, and the
+ * slide starts the analysis.
+ */
+@Composable
+internal fun PhotosStartStep(onStarted: () -> Unit) {
+    val context = LocalContext.current
+    var version by remember { mutableIntStateOf(0) }
+    val sources by produceState(initialValue = emptyList<SourceFolder>(), version) {
+        value = withContext(Dispatchers.IO) { Sources.read(context) }
+    }
+    val pickers = rememberFolderPickers { version++ }
+    // Nothing else on this screen opens the folder choice: the question itself is the way in.
+    if (sources.isEmpty()) {
+        Text(
+            "Choisir le dossier",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Palette.Accent,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = pickers.addSource).padding(vertical = 8.dp),
+            textAlign = TextAlign.Center,
+        )
+    }
+    Idle(
+        sources = sources,
+        lastRun = null,
+        message = "",
+        onRemove = { uri ->
+            Sources.remove(context, uri)
+            version++
+        },
+        onStart = {
+            startFullAnalysis(context)
+            onStarted()
+        },
+        onHistory = {},
+    )
+}
+
 /** View 1.1.6: the analysis is finished; the search opens from here. */
 @Composable
 private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit, onBack: () -> Unit) {
@@ -209,7 +248,7 @@ private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
     PrimaryButton("Reprendre l'analyse", onClick = onResume, enabled = sources.isNotEmpty())
 }
 
-private fun startFullAnalysis(context: Context) {
+internal fun startFullAnalysis(context: Context) {
     val chatlab = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_FOLDER, null)
     if (chatlab != null && Sources.read(context).isNotEmpty()) AnalysisService.start(context, chatlab)
 }
@@ -235,7 +274,7 @@ private fun EmptyPhotos(onAdd: () -> Unit) {
 
 /** At rest (view 1.5): the names of the folders, the performance, and the button to start. */
 @Composable
-private fun Idle(
+internal fun Idle(
     onSearch: () -> Unit = {},
     sources: List<SourceFolder>,
     lastRun: RunReport?,
