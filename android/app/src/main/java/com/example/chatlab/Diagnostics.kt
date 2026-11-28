@@ -209,15 +209,33 @@ object Diagnostics {
         if (StorageAccess.granted()) "ChatLab/diagnostics" else "stockage privé de l'app, dossier diagnostics"
 
     /** The bundle of a copy made during the run, from the lines already read. */
-    fun inProgressBundle(progress: JSONObject, runLines: List<String>, sessionLines: List<String>): JSONObject = JSONObject()
-        .put("inProgress", true)
-        .put("progress", progress)
-        .put(
-            "diagnostics",
-            JSONObject()
-                .put("run", JSONArray(runLines.mapNotNull { parse(it) }))
-                .put("session", JSONArray(sessionLines.takeLast(SESSION_LINES).mapNotNull { parse(it) })),
-        )
+    fun inProgressBundle(progress: JSONObject, runLines: List<String>, sessionLines: List<String>): JSONObject {
+        val run = runLines.mapNotNull { parse(it) }
+        // The lowest free memory seen during the run, from the samples of the journal.
+        val minAvailMb = run
+            .filter { it.optString("kind") == "sample" }
+            .mapNotNull { it.optJSONObject("data")?.optLong("sysAvailMb", -1L)?.takeIf { mb -> mb >= 0 } }
+            .minOrNull()
+        val summary = JSONObject()
+            .put("mode", progress.optString("mode"))
+            .put("provider", progress.optString("provider"))
+            .put("done", progress.optInt("done"))
+            .put("total", progress.optInt("total"))
+            .put("percent", progress.optInt("percent"))
+            .put("errors", progress.optInt("errors"))
+            .put("remainingMs", progress.opt("remainingMs") ?: JSONObject.NULL)
+            .put("minAvailMb", minAvailMb ?: JSONObject.NULL)
+        return JSONObject()
+            .put("summary", summary)
+            .put("inProgress", true)
+            .put("progress", progress)
+            .put(
+                "diagnostics",
+                JSONObject()
+                    .put("run", JSONArray(run))
+                    .put("session", JSONArray(sessionLines.takeLast(SESSION_LINES).mapNotNull { parse(it) })),
+            )
+    }
 
     private fun readLinesSafely(file: File): List<String> =
         runCatching { file.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())

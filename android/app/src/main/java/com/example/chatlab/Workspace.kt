@@ -16,10 +16,20 @@ import java.io.File
  * granted, the files stay in the private space of the app: nothing is written in the photo folders.
  */
 object Workspace {
-    /** The chatlab folder as a plain path on the main storage, or null when it is not one. */
-    fun chatlabPath(context: Context): File? = try {
-        val uri = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .getString(KEY_FOLDER, null)?.let(Uri::parse) ?: return null
+    private var cached: Pair<String, File?>? = null
+
+    /** The chatlab folder as a plain path on the main storage, or null when it is not one. Read once per choice. */
+    @Synchronized
+    fun chatlabPath(context: Context): File? {
+        val key = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_FOLDER, null)
+            ?: return null
+        cached?.takeIf { it.first == key }?.let { return it.second }
+        val path = readPath(context, Uri.parse(key))
+        cached = key to path
+        return path
+    }
+
+    private fun readPath(context: Context, uri: Uri): File? = try {
         val root = DocumentFile.fromTreeUri(context, uri) ?: return null
         val chatlab = ModelFiles.chatlabDir(root)
         val id = try {
