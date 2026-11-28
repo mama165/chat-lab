@@ -119,9 +119,9 @@ class AnalysisService : Service() {
         val action = intent?.action
         if (action == ACTION_PAUSE || action == ACTION_RESUME || action == ACTION_STOP) {
             when (action) {
-                ACTION_PAUSE -> pause()
-                ACTION_RESUME -> resume()
-                else -> stop()
+                ACTION_PAUSE -> { pause(); Diagnostics.event(this, "paused") }
+                ACTION_RESUME -> { resume(); Diagnostics.event(this, "resumed") }
+                else -> { stop(); Diagnostics.event(this, "stopRequested") }
             }
             // A button of an old notification, with no analysis running: nothing to keep alive.
             if (current == null) stopSelf(startId)
@@ -391,6 +391,7 @@ class AnalysisService : Service() {
             recorder = null
             Thumbnails.clear()
             RunArchive.save(this@AnalysisService, recordOf(started, runReport, samples, stopped, level, loads.toList(), finalResults, stageTimes.totals(), runDiagnostics, runStartWorkers, runMemoryAtStartMb, threadsPerSession, mode, provider.get().ifEmpty { "CPU" }))
+            Diagnostics.endRun(this@AnalysisService, if (stopped) "stopped" else "finished")
             val text = when {
                 stopped -> "Analyse arrêtée : ${runReport.analyzed} photos dans le carnet, ce qui est fait est gardé."
                 runReport.unread > 0 -> "Analyse terminée · ${runReport.analyzed} photos analysées · ${runReport.unread} fichiers non lus"
