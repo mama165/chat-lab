@@ -432,6 +432,7 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     LaunchedEffect(progress.loadingModels > 0) {
         if (progress.loadingModels > 0) reprise = true
     }
+    if (!progress.paused) RecentPhotos(progress.recent)
     if (!progress.paused) DetailsToggle(open = showDetails, onToggle = { showDetails = !showDetails })
     when {
         progress.paused -> PausedScreen(progress)

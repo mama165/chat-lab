@@ -56,6 +56,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -174,6 +176,7 @@ fun SearchScreen(
     onFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val progress by AnalysisProgress.state.collectAsState()
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val query = state.query
@@ -364,6 +367,10 @@ fun SearchScreen(
         }
         when {
             loading -> Loading("Veuillez patienter, la bibliothèque se charge…")
+            entries.isEmpty() && progress.running -> Message(
+                "L'analyse est en cours : ${progress.done} / ${progress.total} photos.",
+                "La recherche sera disponible dès que les premières photos seront analysées. L'analyse continue même si l'app est fermée.",
+            )
             entries.isEmpty() -> Message(
                 "Aucune photo analysée pour l'instant.",
                 "Ouvrez l'onglet Photos pour lancer l'analyse.",
