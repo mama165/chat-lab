@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -43,18 +44,17 @@ fun slideReached(offsetPx: Float, maxPx: Float): Boolean = maxPx > 0f && offsetP
  * [onStart] is called only when it reaches the right end. Released before, it goes back to the left.
  */
 @Composable
-fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit) {
+fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit, compact: Boolean = false) {
     val density = LocalDensity.current
-    val thumbPx = with(density) { 44.dp.toPx() }
+    val thumbDp = if (compact) 24.dp else 44.dp
+    val thumbPx = with(density) { thumbDp.toPx() }
     val padPx = with(density) { 4.dp.toPx() }
     var trackPx by remember { mutableStateOf(0f) }
     var offsetPx by remember { mutableStateOf(0f) }
     val maxPx = (trackPx - thumbPx - 2 * padPx).coerceAtLeast(0f)
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
+        modifier = (if (compact) Modifier.width(88.dp).height(32.dp) else Modifier.fillMaxWidth().height(52.dp))
+            .clip(RoundedCornerShape(if (compact) 16.dp else 26.dp))
             .background(if (enabled) Palette.Soft else Palette.Line)
             .onSizeChanged { trackPx = it.width.toFloat() }
             .pointerInput(enabled, maxPx) {
@@ -74,7 +74,7 @@ fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (!compact) Text(
             label,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -91,12 +91,12 @@ fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(thumbDp)
                     .clip(CircleShape)
                     .background(if (enabled) Palette.Accent else Palette.Muted),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("›", fontSize = if (compact) 16.sp else 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }
