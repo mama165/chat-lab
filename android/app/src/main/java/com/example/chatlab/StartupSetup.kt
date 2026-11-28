@@ -180,7 +180,7 @@ fun StartupSetupPage(missing: List<SetupStep>, onChanged: () -> Unit, onNext: ((
     ) {
         Spacer(Modifier.height(24.dp))
         Text("Premiers pas", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-        Stepper(stage = stage)
+        StepTrail(labels = listOf("Accès", "Workspace", "Photos"), stage = stage)
         AnimatedContent(
             targetState = stage,
             transitionSpec = {
@@ -258,55 +258,6 @@ private fun WorkspaceCard(
 private fun ModelsFound(found: List<Pair<String, Boolean>>) {
     Text("✓  Modèles trouvés", fontSize = 15.sp, color = Color.Black)
     Text("✓  Analyses, diagnostics et snapshots prêts", fontSize = 15.sp, color = Color.Black)
-}
-
-/** The stepper of the first-launch view: the done stages are filled, the current one is outlined. */
-@Composable
-private fun Stepper(stage: Int) {
-    val labels = listOf("Accès", "Workspace", "Photos")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // The line between the circles: navy up to the current stage, grey after it.
-            .drawBehind {
-                val y = 17.dp.toPx()
-                val left = size.width / 6f
-                val right = size.width * 5f / 6f
-                val reached = (size.width / 6f + size.width / 3f * stage.coerceAtMost(2)).coerceAtMost(right)
-                drawLine(color = Color(0xFFD1D5DB), start = Offset(left, y), end = Offset(right, y), strokeWidth = 2.dp.toPx())
-                if (reached > left) {
-                    drawLine(color = Palette.Accent, start = Offset(left, y), end = Offset(reached, y), strokeWidth = 2.dp.toPx())
-                }
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        labels.forEachIndexed { index, label ->
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                val done = index < stage
-                val current = index == stage
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(if (done) Palette.Accent else Color.White)
-                        .border(1.5.dp, if (done || current) Palette.Accent else Color(0xFFD1D5DB), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (done) "✓" else "${index + 1}",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (done) Color.White else if (current) Palette.Accent else Color(0xFF9AA3AF),
-                    )
-                }
-                Text(label, fontSize = 12.sp, color = Palette.Muted)
-            }
-        }
-    }
 }
 
 /** "Tout est prêt" (view 1.1): the folder found, three lines, and "Suivant". */
