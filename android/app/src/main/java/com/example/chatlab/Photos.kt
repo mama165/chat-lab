@@ -170,18 +170,8 @@ internal fun PhotosStartStep(onStarted: () -> Unit) {
         value = withContext(Dispatchers.IO) { Sources.read(context) }
     }
     val pickers = rememberFolderPickers { version++ }
-    // Nothing else on this screen opens the folder choice: the question itself is the way in.
-    if (sources.isEmpty()) {
-        Text(
-            "Choisir le dossier",
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Palette.Accent,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = pickers.addSource).padding(vertical = 8.dp),
-            textAlign = TextAlign.Center,
-        )
-    }
     Idle(
+        onPick = pickers.addSource,
         sources = sources,
         lastRun = null,
         message = "",
@@ -275,6 +265,7 @@ private fun EmptyPhotos(onAdd: () -> Unit) {
 /** At rest (view 1.5): the names of the folders, the performance, and the button to start. */
 @Composable
 internal fun Idle(
+    onPick: (() -> Unit)? = null,
     onSearch: () -> Unit = {},
     sources: List<SourceFolder>,
     lastRun: RunReport?,
@@ -311,6 +302,15 @@ internal fun Idle(
     // The trail of view 1.1.3: the photos are the current step until a folder is chosen, then the analysis.
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
     Text("Où sont tes photos 🕵️?", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+    if (onPick != null && sources.isEmpty()) {
+        Text(
+            "Choisir le dossier",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Palette.Accent,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = 4.dp),
+        )
+    }
     sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
     PerformanceChoice()
     ModeChoice()
