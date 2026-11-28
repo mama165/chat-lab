@@ -10,8 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.example.chatlab.ui.glow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -56,10 +62,18 @@ object Thumbnails {
  * The last photos analysed, as thumbnails. They move on every [STEP_MS]: the window of photos shown
  * slides one photo to the left, so the person sees the analysis reading their own photos.
  */
+/**
+ * The photos shown at one turn: at most [slots] of the recent ones, rotated by one each turn.
+ * Pure, so the rotation can be tested without the phone.
+ */
+fun <T> recentWindow(recent: List<T>, turn: Int, slots: Int = 4): List<T> {
+    val shown = recent.take(slots)
+    if (shown.isEmpty()) return emptyList()
+    return List(shown.size) { slot -> shown[(turn + slot) % shown.size] }
+}
+
 @Composable
-fun RecentPhotos(recent: List<FileNode>) {
-    if (recent.isEmpty()) return
-    val shown = recent.take(4)
+fun RecentPhotos(recent: List<FileNode>, done: Int, total: Int) {
     var turn by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -67,27 +81,53 @@ fun RecentPhotos(recent: List<FileNode>) {
             turn++
         }
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-    ) {
-        shown.indices.forEach { slot ->
-            val file = shown[(turn + slot) % shown.size]
-            Crossfade(targetState = file, modifier = Modifier.weight(1f).aspectRatio(1f), label = "recent") { node ->
-                Thumb(node)
+    val newest = recent.firstOrNull()
+    // The newest photo lights up for a moment when it arrives.
+    var lit by remember(newest) { mutableStateOf(false) }
+    LaunchedEffect(newest) {
+        if (newest != null) {
+            lit = true
+            delay(GLOW_MS)
+            lit = false
+        }
+    }
+    val glow by animateFloatAsState(targetValue = if (lit) 1f else 0f, animationSpec = tween(900), label = "glow")
+    if (recent.isNotEmpty()) {
+        val window = recentWindow(recent, turn)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        ) {
+            window.forEach { file ->
+                Crossfade(targetState = file, modifier = Modifier.weight(1f).aspectRatio(1f), label = "recent") { node ->
+                    Thumb(node, if (node == newest) glow else 0f)
+                }
             }
         }
+    }
+    // A thin bar, not a gauge: how far the run has got.
+    val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(Palette.Soft),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Palette.Accent))
     }
 }
 
 @Composable
-private fun Thumb(file: FileNode) {
+private fun Thumb(file: FileNode, glowAlpha: Float) {
     val bitmap by produceState<Bitmap?>(initialValue = null, file) {
         value = withContext(Dispatchers.IO) { Thumbnails.load(file) }
     }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .glow(glowAlpha)
             .clip(RoundedCornerShape(10.dp))
             .background(Palette.Line),
     ) {
@@ -103,3 +143,4 @@ private fun Thumb(file: FileNode) {
 }
 
 private const val STEP_MS = 3000L
+private const val GLOW_MS = 1200L

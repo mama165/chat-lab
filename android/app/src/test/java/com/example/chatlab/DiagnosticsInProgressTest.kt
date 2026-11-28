@@ -34,4 +34,29 @@ class DiagnosticsInProgressTest {
         // The oldest lines are dropped, the newest are kept.
         assertEquals(51, kept.getJSONObject(0).getInt("n"))
     }
+
+    @Test
+    fun the_summary_gives_the_mode_the_provider_and_the_lowest_free_memory() {
+        val progress = JSONObject()
+            .put("mode", "GPU").put("provider", "NNAPI")
+            .put("done", 30).put("total", 233).put("percent", 12).put("errors", 0)
+        val lines = listOf(
+            """{"kind":"sample","data":{"sysAvailMb":900}}""",
+            """{"kind":"sample","data":{"sysAvailMb":330}}""",
+            """{"kind":"memSample","data":{"sysAvailMb":10}}""",
+        )
+        val summary = Diagnostics.inProgressBundle(progress, lines, emptyList()).getJSONObject("summary")
+        assertEquals("GPU", summary.getString("mode"))
+        assertEquals("NNAPI", summary.getString("provider"))
+        assertEquals(30, summary.getInt("done"))
+        assertEquals(12, summary.getInt("percent"))
+        // Only the samples count: the lowest of 900 and 330, not the memSample line.
+        assertEquals(330L, summary.getLong("minAvailMb"))
+    }
+
+    @Test
+    fun the_summary_has_no_memory_when_no_sample_was_taken_yet() {
+        val summary = Diagnostics.inProgressBundle(progress, emptyList(), emptyList()).getJSONObject("summary")
+        assertTrue(summary.isNull("minAvailMb"))
+    }
 }
