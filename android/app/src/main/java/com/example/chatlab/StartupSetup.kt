@@ -77,8 +77,8 @@ object StartupSetup {
     fun missing(context: Context): List<SetupStep> {
         val chatlabChosen = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getString(KEY_FOLDER, null) != null
-        if (chatlabChosen) ensureWriteFolders(context)
         val modelsFound = chatlabChosen && modelsFolderFound(context)
+        if (modelsFound) ensureWriteFolders(context)
         val photosChosen = Sources.read(context).isNotEmpty()
         return missingSteps(StorageAccess.granted(), chatlabChosen, modelsFound, photosChosen)
     }

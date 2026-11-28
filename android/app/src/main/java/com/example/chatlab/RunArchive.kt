@@ -10,9 +10,7 @@ import java.io.File
  * private folder of the app. A write error must never make the analysis fail.
  */
 object RunArchive {
-    fun directory(context: Context): File =
-        if (StorageAccess.granted()) File(Environment.getExternalStorageDirectory(), "ChatLab/analyses")
-        else File(context.filesDir, "analyses")
+    fun directory(context: Context): File = Workspace.dir(context, "analyses")
 
     fun save(context: Context, record: AnalysisRecord): File? = try {
         val dir = directory(context).apply { mkdirs() }

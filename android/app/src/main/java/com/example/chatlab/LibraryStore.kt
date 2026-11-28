@@ -21,7 +21,7 @@ object LibraryStore {
     private fun folder(context: Context): DocumentFile? {
         val uri = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_FOLDER, null)
             ?: return null
-        return DocumentFile.fromTreeUri(context, Uri.parse(uri))?.takeIf { it.canWrite() }
+        return DocumentFile.fromTreeUri(context, Uri.parse(uri))?.let { ModelFiles.chatlabDir(it) }?.takeIf { it.canWrite() }
     }
 
     /** The backup of the library (ChatLab/snapshots/library.json) as a stream; null if there is none yet. */

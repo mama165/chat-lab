@@ -145,7 +145,7 @@ private fun formatWhen(millis: Long): String {
 private fun MetricsRow() {
     val context = LocalContext.current
     val available by produceState(initialValue = false) {
-        value = withContext(Dispatchers.IO) { OpenFolder.exists("diagnostics") }
+        value = withContext(Dispatchers.IO) { OpenFolder.exists(context, "diagnostics") }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(

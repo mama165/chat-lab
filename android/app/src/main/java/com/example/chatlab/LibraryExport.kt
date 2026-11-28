@@ -17,9 +17,7 @@ object LibraryExport {
     private const val NAME = "library.json"
 
     /** ChatLab/snapshots on the shared storage; the app's own storage when the all-files access is not granted. */
-    fun snapshotDir(context: Context): File =
-        if (StorageAccess.granted()) File(Environment.getExternalStorageDirectory(), "ChatLab/snapshots")
-        else File(context.filesDir, "snapshots")
+    fun snapshotDir(context: Context): File = Workspace.dir(context, "snapshots")
 
     fun snapshotFile(context: Context): File = File(snapshotDir(context), NAME)
 
