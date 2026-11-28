@@ -348,6 +348,7 @@ class AnalysisService : Service() {
                                     // Queued for the writing task: saved within a few hundred milliseconds.
                                     writer.submit(outcome.result)
                                     report.analyzed(item.folderIndex)
+                                    AnalysisProgress.update { it.withRecent(item.candidate.file) }
                                     val count = photosDone.incrementAndGet()
                                     if (NativeMemory.isPhotoPoint(count)) {
                                         Diagnostics.event(
@@ -388,6 +389,7 @@ class AnalysisService : Service() {
             ReportStore.saveRun(this@AnalysisService, runReport)
             val samples = recorder?.stop().orEmpty()
             recorder = null
+            Thumbnails.clear()
             RunArchive.save(this@AnalysisService, recordOf(started, runReport, samples, stopped, level, loads.toList(), finalResults, stageTimes.totals(), runDiagnostics, runStartWorkers, runMemoryAtStartMb, threadsPerSession, mode, provider.get().ifEmpty { "CPU" }))
             val text = when {
                 stopped -> "Analyse arrêtée : ${runReport.analyzed} photos dans le carnet, ce qui est fait est gardé."

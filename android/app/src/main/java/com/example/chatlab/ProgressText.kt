@@ -25,6 +25,8 @@ data class Progress(
     val errors: Int = 0,
     val message: String = "",
     val report: String = "",
+    /** The last photos analysed, newest first (at most [RECENT_MAX]): shown as thumbnails during the run. */
+    val recent: List<FileNode> = emptyList(),
     /** The mode chosen at the start of the run: "CPU" or "GPU". */
     val mode: String = "",
     /** What ran the image model: "CPU", "NNAPI" or "CPU (repli)"; empty until the models are loaded. */
@@ -83,6 +85,9 @@ data class Progress(
     }
 
     /** One more file is done in the folder [index]; [name] is the file that has just been processed. */
+    /** Adds a photo just analysed to the recent ones. */
+    fun withRecent(file: FileNode): Progress = copy(recent = (listOf(file) + recent).take(RECENT_MAX))
+
     /** A worker takes a photo of this folder: the folder starts being read, before its photo is done. */
     fun taking(index: Int, name: String): Progress {
         if (index !in folders.indices) return this
@@ -252,3 +257,5 @@ object RepriseTimeline {
         if (elapsedMs < FOLDERS) 0 else minOf(folders, ((elapsedMs - FOLDERS) / FOLDER_STEP + 1).toInt())
 }
 
+/** How many of the last analysed photos are kept for the thumbnails. */
+const val RECENT_MAX = 12
