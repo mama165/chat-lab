@@ -37,9 +37,7 @@ object Diagnostics {
     private var installed = false
     private var current: File? = null
 
-    private fun dir(context: Context): File =
-        if (StorageAccess.granted()) File(Environment.getExternalStorageDirectory(), "ChatLab/diagnostics")
-        else File(context.filesDir, "diagnostics")
+    private fun dir(context: Context): File = Workspace.dir(context, "diagnostics")
 
     /** Called when the app starts (activity or service): installs the crash hook, reads the last exits. */
     fun onAppStart(context: Context) {
