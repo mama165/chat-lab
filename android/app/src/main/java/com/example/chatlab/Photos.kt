@@ -155,6 +155,20 @@ fun PhotosScreen(
     }
 }
 
+/** The analysis was interrupted: it can be taken again, the photos already read are kept (view 1.1.5). */
+@Composable
+private fun ResumeBanner(onResume: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Analyse à reprendre", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+        Text(
+            "L'analyse n'est pas terminée. Les photos déjà prêtes restent disponibles.",
+            fontSize = 13.sp,
+            color = Palette.Muted,
+        )
+        PrimaryButton("Reprendre l'analyse", onClick = onResume, enabled = true)
+    }
+}
+
 private fun startFullAnalysis(context: Context) {
     val chatlab = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_FOLDER, null)
     if (chatlab != null && Sources.read(context).isNotEmpty()) AnalysisService.start(context, chatlab)
@@ -194,7 +208,14 @@ private fun Idle(
     sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
     PerformanceChoice()
     ModeChoice()
-    PrimaryButton("Lancer l'analyse", onClick = onStart, enabled = sources.isNotEmpty())
+    val appContext = LocalContext.current
+    if (Diagnostics.interrupted(appContext)) {
+        ResumeBanner(onResume = {
+            Diagnostics.clearInterrupted(appContext)
+            onStart()
+        })
+    }
+    SlideToStart(enabled = sources.isNotEmpty(), label = "Lancer l'analyse", onStart = onStart)
     if (message.isNotBlank()) {
         Text(message, fontSize = 13.sp, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
@@ -432,7 +453,7 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     LaunchedEffect(progress.loadingModels > 0) {
         if (progress.loadingModels > 0) reprise = true
     }
-    if (!progress.paused) RecentPhotos(progress.recent)
+    if (!progress.paused) RecentPhotos(progress.recent, progress.done, progress.total)
     if (!progress.paused) DetailsToggle(open = showDetails, onToggle = { showDetails = !showDetails })
     when {
         progress.paused -> PausedScreen(progress)
