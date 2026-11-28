@@ -243,9 +243,12 @@ class AnalysisService : Service() {
             carriedResult(requireNotNull(known.find(item.candidate.file)), known.vectorOf(item.candidate.file), item, zone)
         }
         val total = plan.toProcess.size
+        val mode = AnalysisMode.read(this@AnalysisService)
+        val provider = java.util.concurrent.atomic.AtomicReference("")
         AnalysisProgress.update {
             it.copy(
                 total = total,
+                mode = mode.name,
                 message = if (total == 0) "Rien de nouveau" else "",
                 folders = sources.mapIndexed { i, f -> FolderProgress(f.name, 0, plan.processCount(i)) },
             )
@@ -263,8 +266,6 @@ class AnalysisService : Service() {
         val workers = if (total == 0) 0 else (workerGuard?.limit ?: level.workers)
         val cores = Runtime.getRuntime().availableProcessors()
         val threadsPerSession = ThreadBudget.perSession(cores, workers)
-        val mode = AnalysisMode.read(this@AnalysisService)
-        val provider = java.util.concurrent.atomic.AtomicReference("")
         Diagnostics.event(
             this@AnalysisService,
             "threadPlan",
@@ -280,7 +281,10 @@ class AnalysisService : Service() {
                         android.net.Uri.parse(chatlab),
                         threads = threadsPerSession,
                         mode = mode,
-                        onProvider = { provider.compareAndSet("", it) },
+                        onProvider = { name ->
+                            provider.compareAndSet("", name)
+                            AnalysisProgress.update { p -> p.copy(provider = name) }
+                        },
                         onModelDone ={ name, millis -> AnalysisProgress.update { it.modelDone(name, millis) } },
                         onStage = { stage, millis -> stageTimes.add(stage, millis) },
                         onNativeMemory = { name, before, after ->

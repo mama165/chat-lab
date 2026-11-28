@@ -18,6 +18,8 @@ fun Progress.snapshotJson(now: Long): JSONObject {
         .put("percent", (fraction * 100).toInt())
         .put("errors", errors)
         .put("levelLabel", levelLabel)
+        .put("mode", mode)
+        .put("provider", provider)
         .put("activeElapsedMs", activeElapsed(now))
         .put("remainingMs", left ?: JSONObject.NULL)
         .put("loadingModels", loadingModels)

@@ -25,6 +25,10 @@ data class Progress(
     val errors: Int = 0,
     val message: String = "",
     val report: String = "",
+    /** The mode chosen at the start of the run: "CPU" or "GPU". */
+    val mode: String = "",
+    /** What ran the image model: "CPU", "NNAPI" or "CPU (repli)"; empty until the models are loaded. */
+    val provider: String = "",
     /** True when the analysis is frozen. */
     val paused: Boolean = false,
     /** Start of the current pause, 0 otherwise. */
