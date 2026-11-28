@@ -69,6 +69,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -204,18 +205,44 @@ private fun Idle(
     onHistory: () -> Unit,
 ) {
     if (lastRun != null) RunBanner(lastRun, onHistory)
-    SectionLabel("Dossiers")
+    val appContext = LocalContext.current
+    val picked = sources.isNotEmpty()
+    // The trail of view 1.1.3: the photos are the current step until a folder is chosen, then the analysis.
+    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
+    Text("Où sont tes photos 🕵️?", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
     PerformanceChoice()
     ModeChoice()
-    val appContext = LocalContext.current
     if (Diagnostics.interrupted(appContext)) {
         ResumeBanner(onResume = {
             Diagnostics.clearInterrupted(appContext)
             onStart()
         })
     }
-    SlideToStart(enabled = sources.isNotEmpty(), label = "Lancer l'analyse", onStart = onStart)
+    // One message at a time: the privacy line first, then the wait message once a folder is chosen.
+    Crossfade(targetState = picked, label = "info") { chosen ->
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(22.dp).border(1.5.dp, Color.Black, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("i", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            }
+            Text(
+                text = if (chosen) "C'est parti pour un bon moment.\nTu peux aller prendre un café,\non s'occupe du reste. ☕"
+                else "Aucune de vos données n'est supprimée ni collectée.",
+                fontSize = if (chosen) 13.sp else 12.sp,
+                color = if (chosen) Color.Black else Palette.Muted,
+                textAlign = TextAlign.Center,
+                lineHeight = 19.sp,
+            )
+        }
+    }
+    SlideToStart(enabled = picked, label = "Lancer l'analyse", onStart = onStart)
     if (message.isNotBlank()) {
         Text(message, fontSize = 13.sp, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
@@ -236,7 +263,7 @@ private fun FolderNameRow(name: String, onRemove: () -> Unit) {
         ) {
             Icon(painterResource(R.drawable.ic_folder), contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(20.dp))
         }
-        Text(name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.weight(1f))
+        Text(name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text("✕", fontSize = 16.sp, color = Palette.Muted, modifier = Modifier.clickable(onClick = onRemove).padding(4.dp))
     }
 }
@@ -453,7 +480,27 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     LaunchedEffect(progress.loadingModels > 0) {
         if (progress.loadingModels > 0) reprise = true
     }
+    // View 1.1.4: the trail on the analysis step, the folder, the photos being read, and what to expect.
+    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
+    Text("Analyse en cours", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+    progress.folders.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
     if (!progress.paused) RecentPhotos(progress.recent, progress.done, progress.total)
+    if (!progress.paused) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            }
+            Text(
+                "Ça peut prendre du temps. Tu peux quitter l’app : on te préviendra quand ce sera terminé.",
+                fontSize = 12.sp,
+                color = Color.Black,
+                lineHeight = 17.sp,
+            )
+        }
+    }
     if (!progress.paused) DetailsToggle(open = showDetails, onToggle = { showDetails = !showDetails })
     when {
         progress.paused -> PausedScreen(progress)
@@ -624,7 +671,6 @@ private fun RunningDetail(progress: Progress, now: Long, showDetails: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ProgressRing(progress, now)
         AnimatedVisibility(
             visible = showDetails,
             enter = fadeIn(tween(250)) + expandVertically(tween(250)),
