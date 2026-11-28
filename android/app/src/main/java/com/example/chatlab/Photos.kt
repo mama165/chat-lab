@@ -92,6 +92,7 @@ fun PhotosScreen(
     onAddFolders: () -> Unit,
     onAddMore: () -> Unit = onAddFolders,
     onHistory: () -> Unit = {},
+    onSearch: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -141,6 +142,7 @@ fun PhotosScreen(
             PhotosTab.EMPTY -> EmptyPhotos(onAdd = pickers.addSource)
             PhotosTab.RUNNING -> Running(progress, now, sources)
             PhotosTab.FOLDERS -> Idle(
+                onSearch = onSearch,
                 sources = sources,
                 lastRun = lastRun,
                 message = progress.message,
@@ -156,18 +158,55 @@ fun PhotosScreen(
     }
 }
 
-/** The analysis was interrupted: it can be taken again, the photos already read are kept (view 1.1.5). */
+/** View 1.1.6: the analysis is finished; the search opens from here. */
 @Composable
-private fun ResumeBanner(onResume: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Analyse à reprendre", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-        Text(
-            "L'analyse n'est pas terminée. Les photos déjà prêtes restent disponibles.",
-            fontSize = 13.sp,
-            color = Palette.Muted,
-        )
-        PrimaryButton("Reprendre l'analyse", onClick = onResume, enabled = true)
+private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit, onBack: () -> Unit) {
+    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 4)
+    Text("Analyse terminée", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+    sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        }
+        Text("Tout est prêt : tu peux chercher dans tes photos.", fontSize = 12.sp, color = Color.Black, lineHeight = 17.sp)
     }
+    PrimaryButton("Rechercher", onClick = onSearch, enabled = true)
+    Text(
+        "Revenir aux dossiers",
+        fontSize = 13.sp,
+        color = Palette.Accent,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onBack).padding(8.dp),
+    )
+}
+
+/**
+ * View 1.1.5: the analysis was interrupted (paused and closed, or stopped without warning). Its own
+ * screen, not a banner: the photos already read are kept, and it can be taken again.
+ */
+@Composable
+private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
+    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
+    Text("Analyse à reprendre", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+    sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        }
+        Text(
+            "L’analyse n’est pas terminée. Les photos déjà prêtes restent disponibles.",
+            fontSize = 12.sp,
+            color = Color.Black,
+            lineHeight = 17.sp,
+        )
+    }
+    PrimaryButton("Reprendre l'analyse", onClick = onResume, enabled = sources.isNotEmpty())
 }
 
 private fun startFullAnalysis(context: Context) {
@@ -197,6 +236,7 @@ private fun EmptyPhotos(onAdd: () -> Unit) {
 /** At rest (view 1.5): the names of the folders, the performance, and the button to start. */
 @Composable
 private fun Idle(
+    onSearch: () -> Unit = {},
     sources: List<SourceFolder>,
     lastRun: RunReport?,
     message: String,
@@ -204,8 +244,30 @@ private fun Idle(
     onStart: () -> Unit,
     onHistory: () -> Unit,
 ) {
-    if (lastRun != null) RunBanner(lastRun, onHistory)
     val appContext = LocalContext.current
+    var finished by remember { mutableStateOf(Diagnostics.finished(appContext)) }
+    if (finished) {
+        FinishedView(
+            sources = sources,
+            onSearch = {
+                Diagnostics.clearFinished(appContext)
+                onSearch()
+            },
+            onBack = {
+                Diagnostics.clearFinished(appContext)
+                finished = false
+            },
+        )
+        return
+    }
+    if (Diagnostics.interrupted(appContext)) {
+        InterruptedView(sources, onResume = {
+            Diagnostics.clearInterrupted(appContext)
+            onStart()
+        })
+        return
+    }
+    if (lastRun != null) RunBanner(lastRun, onHistory)
     val picked = sources.isNotEmpty()
     // The trail of view 1.1.3: the photos are the current step until a folder is chosen, then the analysis.
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
@@ -213,12 +275,6 @@ private fun Idle(
     sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
     PerformanceChoice()
     ModeChoice()
-    if (Diagnostics.interrupted(appContext)) {
-        ResumeBanner(onResume = {
-            Diagnostics.clearInterrupted(appContext)
-            onStart()
-        })
-    }
     // One message at a time: the privacy line first, then the wait message once a folder is chosen.
     Crossfade(targetState = picked, label = "info") { chosen ->
         Column(

@@ -33,6 +33,7 @@ object Diagnostics {
     private const val KEY_LAST_EXIT = "lastExitSeen"
     private const val KEY_CURRENT_RUN = "currentRun"
     private const val KEY_INTERRUPTED = "interruptedRun"
+    private const val KEY_FINISHED = "finishedRun"
     private val lock = Any()
     private val started = System.currentTimeMillis()
     private var installed = false
@@ -70,7 +71,10 @@ object Diagnostics {
     fun endRun(context: Context, reason: String) {
         event(context, "ended", JSONObject().put("reason", reason))
         synchronized(lock) { current = null }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_CURRENT_RUN).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_CURRENT_RUN)
+            .putBoolean(KEY_FINISHED, reason == "finished")
+            .apply()
     }
 
     /**
@@ -93,6 +97,14 @@ object Diagnostics {
     fun interrupted(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_INTERRUPTED, false)
 
+    /** True when the last run finished on its own and the person has not been back to the folders yet. */
+    fun finished(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_FINISHED, false)
+
+    fun clearFinished(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_FINISHED, false).apply()
+    }
+
     fun clearInterrupted(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_INTERRUPTED, false).apply()
     }
@@ -102,7 +114,11 @@ object Diagnostics {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val file = File(dir(context), "run-$stamp.jsonl")
         synchronized(lock) { current = file }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CURRENT_RUN, file.path).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CURRENT_RUN, file.path)
+            .putBoolean(KEY_FINISHED, false)
+            .putBoolean(KEY_INTERRUPTED, false)
+            .apply()
         event(
             context,
             "run",

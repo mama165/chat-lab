@@ -171,6 +171,7 @@ private fun AppContent() {
                         entries = entries,
                         onSettings = { page = Page.SETTINGS },
                         onHistory = { page = Page.HISTORY },
+                        onSearch = { tab = 0 },
                         onAddFolders = {
                             storageBack = Page.TABS
                             page = Page.STORAGE
