@@ -68,4 +68,14 @@ object ChoiceOrder {
 
     /** The line of an analysed folder: "233 photos". */
     fun analysedLine(photos: Int): String = "${spaced(photos)} photos"
+
+    /** What the choice screen shows: the wait, the offers, or the end when nothing is left to analyse. */
+    enum class Stage { LOADING, CHOOSING, ALL_DONE }
+
+    /** The stage for the offers read so far: null while they are looked for. */
+    fun stage(offers: List<Offer>?): Stage = when {
+        offers == null -> Stage.LOADING
+        offers.isEmpty() -> Stage.ALL_DONE
+        else -> Stage.CHOOSING
+    }
 }

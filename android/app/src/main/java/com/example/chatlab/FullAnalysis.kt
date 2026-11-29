@@ -261,7 +261,7 @@ class AnalysisService : Service() {
             this@AnalysisService,
             LiveLibrary.snapshot().size,
             savedTotal,
-            sources.firstOrNull()?.name.orEmpty(),
+            sources.getOrNull(plan.toProcess.firstOrNull()?.folderIndex ?: 0)?.name.orEmpty(),
             emptyList(),
         )
         notifyProgress()
@@ -433,7 +433,7 @@ class AnalysisService : Service() {
             this,
             LiveLibrary.snapshot().size,
             savedTotal,
-            now0.folders.firstOrNull()?.name.orEmpty(),
+            CurrentFolder.of(now0.folders)?.name.orEmpty(),
             now0.recent.take(4).map { it.id },
         )
         val now = System.currentTimeMillis()

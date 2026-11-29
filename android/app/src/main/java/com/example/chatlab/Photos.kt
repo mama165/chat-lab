@@ -254,9 +254,9 @@ private fun EmptyLibraryIllustration() {
 }
 
 /** The line under the title of the finished screens: the folder of the run and its photos ready. */
-internal fun finishedSubtitle(sources: List<SourceFolder>, lastRun: RunReport?): String {
-    val folder = lastRun?.folders?.firstOrNull()?.name ?: sources.firstOrNull()?.name.orEmpty()
-    val analyzed = lastRun?.analyzed ?: 0
+internal fun finishedSubtitle(sources: List<SourceFolder>, lastRun: RunReport?, savedFolder: String): String {
+    val folder = savedFolder.ifEmpty { sources.firstOrNull()?.name.orEmpty() }
+    val analyzed = lastRun?.folders?.firstOrNull { it.name == folder }?.analyzed ?: 0
     return "📂 $folder · ${ChoiceOrder.spaced(analyzed)} photos prêtes"
 }
 
@@ -264,7 +264,9 @@ internal fun finishedSubtitle(sources: List<SourceFolder>, lastRun: RunReport?):
 @Composable
 private fun FinishedView(sources: List<SourceFolder>, lastRun: RunReport?, onChoose: () -> Unit, onSearch: () -> Unit) {
     Text("Analyse terminée 🎉", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
-    Text(finishedSubtitle(sources, lastRun), fontSize = 15.sp, color = Palette.Muted)
+    val context = LocalContext.current
+    val savedFolder = remember { Diagnostics.savedProgress(context).folder }
+    Text(finishedSubtitle(sources, lastRun, savedFolder), fontSize = 15.sp, color = Palette.Muted)
     Text(
         "Tu veux analyser un nouveau dossier ? 🤔",
         fontSize = 18.sp,
@@ -387,6 +389,10 @@ internal fun Idle(
                     finished = false
                     choosing = false
                     startFullAnalysis(appContext)
+                },
+                onSearch = {
+                    Diagnostics.clearFinished(appContext)
+                    onSearch()
                 },
             )
         } else {
@@ -683,7 +689,7 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     // the progress line, what to expect, and the pause.
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
     Text("Analyse en cours", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-    progress.folders.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
+    CurrentFolder.of(progress.folders)?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
     RecentPhotos(progress.recent, progress.done, progress.total)
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoDot()
