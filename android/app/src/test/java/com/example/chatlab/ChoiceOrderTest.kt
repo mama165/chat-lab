@@ -153,4 +153,25 @@ class ChoiceOrderTest {
             ChoiceOrder.offersFor(listOf(media), paths) { false },
         )
     }
+
+    @Test
+    fun theChoiceWaitsWhileTheOffersAreLookedFor() {
+        assertEquals(ChoiceOrder.Stage.LOADING, ChoiceOrder.stage(null))
+    }
+
+    @Test
+    fun theChoiceShowsTheOffersWhenThereAreSome() {
+        assertEquals(ChoiceOrder.Stage.CHOOSING, ChoiceOrder.stage(listOf(ChoiceOrder.Offer("/s/A", "A", 1))))
+    }
+
+    @Test
+    fun theEndIsShownWhenNothingIsLeftToAnalyse() {
+        assertEquals(ChoiceOrder.Stage.ALL_DONE, ChoiceOrder.stage(emptyList()))
+    }
+
+    @Test
+    fun everyFolderAnalysedGivesTheWholeGreyedSectionAtTheEnd() {
+        val analysed = listOf(ChoiceOrder.Analysed("Camera", 233), ChoiceOrder.Analysed("Media", 1460))
+        assertEquals(listOf("Media", "Camera"), ChoiceOrder.analysedBelow(analysed, emptyList()).map { it.name })
+    }
 }

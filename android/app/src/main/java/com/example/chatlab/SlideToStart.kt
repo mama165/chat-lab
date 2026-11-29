@@ -102,7 +102,7 @@ fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit, compact: 
                     .background(Palette.Accent),
                 contentAlignment = Alignment.Center,
             ) {
-                if (compact) LoupeCheck(Modifier.size(18.dp)) else Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (compact) LoupeCheck(Modifier.size(18.dp)) else Loupe(Modifier.size(22.dp))
             }
         }
     }
@@ -121,5 +121,15 @@ fun LoupeCheck(modifier: Modifier = Modifier, color: Color = Color.White) {
             lineTo(34f * k, 22f * k)
         }
         drawPath(check, color = color, style = Stroke(width = 4f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** The plain loupe, without a check: the symbol of the launch bar of the folder choice (view 1.1.6.2). */
+@Composable
+fun Loupe(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier = modifier) {
+        val k = size.minDimension / 60f
+        drawCircle(color = color, radius = 16f * k, center = Offset(26f * k, 26f * k), style = Stroke(width = 5f * k))
+        drawLine(color = color, start = Offset(38f * k, 38f * k), end = Offset(52f * k, 52f * k), strokeWidth = 5f * k, cap = StrokeCap.Round)
     }
 }
