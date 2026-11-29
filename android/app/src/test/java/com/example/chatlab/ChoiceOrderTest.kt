@@ -35,4 +35,22 @@ class ChoiceOrderTest {
         val counts = mapOf("/s/Download" to 36, "/s/Screenshots" to 214, "/s/Media" to 1460)
         assertEquals(listOf("Media", "Screenshots", "Download"), ChoiceOrder.offers(roots, counts).map { it.name })
     }
+
+    @Test
+    fun onlyPhotosNotYetAnalysedAreCounted() {
+        val media = node("/s/Media", node("/s/Media/WhatsApp"))
+        val paths = listOf("/s/Media/WhatsApp/a.jpg", "/s/Media/WhatsApp/b.jpg", "/s/Media/c.jpg")
+        val analysed = setOf("/s/Media/WhatsApp/a.jpg", "/s/Media/WhatsApp/b.jpg")
+        assertEquals(
+            listOf(ChoiceOrder.Offer("/s/Media", "Media", 1)),
+            ChoiceOrder.offersFor(listOf(media), "/s", paths) { it in analysed },
+        )
+    }
+
+    @Test
+    fun aFolderWhereEverythingIsAnalysedIsNotOffered() {
+        val screenshots = node("/s/Screenshots")
+        val paths = listOf("/s/Screenshots/x.png")
+        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(screenshots), "/s", paths) { true })
+    }
 }

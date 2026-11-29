@@ -25,4 +25,18 @@ object ChoiceOrder {
     /** [node] itself when it holds photos to analyse, otherwise the highest folders below it that do. */
     private fun pick(node: FolderNode, counts: Map<String, Int>): List<FolderNode> =
         if (total(node, counts) > 0) listOf(node) else node.children.flatMap { pick(it, counts) }
+
+    /**
+     * The offers for a new analysis: only the photos not yet analysed count ([isAnalysed] tells
+     * which ones are already in the library), counted under [root], then ordered as [offers].
+     */
+    fun offersFor(
+        roots: List<FolderNode>,
+        root: String,
+        photoPaths: Collection<String>,
+        isAnalysed: (String) -> Boolean,
+    ): List<Offer> {
+        val pending = photoPaths.filterNot(isAnalysed)
+        return offers(roots, FolderCounts.countByFolder(pending, root))
+    }
 }
