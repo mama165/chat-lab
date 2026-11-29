@@ -373,20 +373,20 @@ fun SearchScreen(
             )
             entries.isEmpty() -> Message(
                 "Aucune photo analysée pour l'instant.",
-                "Ouvrez l'onglet Photos pour lancer l'analyse.",
+                "Ouvre l'onglet Photos pour lancer l'analyse.",
             )
             query.isBlank() -> Spacer(Modifier.weight(1f))
             waiting == Waiting.RANKING -> Searching()
-            waiting == Waiting.TIMED_OUT -> Message("Recherche trop longue, essaie encore.", "Ajoutez un mot, ou relancez la recherche dans un instant.")
+            waiting == Waiting.TIMED_OUT -> Message("Recherche trop longue, essaie encore.", "Ajoute un mot, ou relance la recherche dans un instant.")
             outcome.isEmpty && chips.isNotEmpty() -> Message(
                 "Aucune photo ne correspond à « $query ».",
-                "Essayez de retirer un filtre.",
+                "Essaie de retirer un filtre.",
             )
             outcome.isEmpty && modelError != null -> Message(
                 "Aucune photo ne correspond à « $query ».",
                 "Recherche par description indisponible : $modelError",
             )
-            outcome.isEmpty -> Message("Aucune photo ne correspond à « $query ».", "Essayez d'autres mots.")
+            outcome.isEmpty -> Message("Aucune photo ne correspond à « $query ».", "Essaie d'autres mots.")
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(state.perRow),
                 state = gridState,

@@ -146,7 +146,7 @@ fun FiltersPage(
                 filters.closeUp,
             ) { state.filters = filters.copy(closeUp = it) }
             if (folderOptions.isNotEmpty()) {
-                FilterGroup("Dossier", right = "trouvés dans vos photos") {
+                FilterGroup("Dossier", right = "trouvés dans tes photos") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         folderOptions.forEach { option ->
                             ChoiceChip(
@@ -161,7 +161,7 @@ fun FiltersPage(
                 }
             }
             if (typeOptions.isNotEmpty()) {
-                FilterGroup("Type de fichier", "Seuls les types trouvés dans vos photos et que l'application sait lire.") {
+                FilterGroup("Type de fichier", "Seuls les types trouvés dans tes photos et que l'application sait lire.") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         typeOptions.forEach { option ->
                             ChoiceChip(
@@ -326,7 +326,7 @@ fun DatesPage(state: SearchUiState, entries: List<LibraryEntry>, onBack: () -> U
         }
         Column(modifier = Modifier.padding(vertical = 14.dp)) {
             PrimaryButton(
-                if (range == null) "Choisissez des dates"
+                if (range == null) "Choisis des dates"
                 else "Valider · ${Formats.photos(count)} · ${Dates.rangeLabel(range.from, range.to, time.today)}",
                 enabled = range != null,
                 onClick = {

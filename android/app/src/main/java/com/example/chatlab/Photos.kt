@@ -360,7 +360,7 @@ private fun EmptyPhotos(onAdd: () -> Unit) {
     ) {
         Text("Pas encore de photos 🙂", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
         Text(
-            "Ajoutez le dossier où se trouvent vos photos pour commencer.",
+            "Ajoute le dossier où se trouvent tes photos pour commencer.",
             fontSize = 15.sp,
             color = Palette.Muted,
             textAlign = TextAlign.Center,
@@ -563,7 +563,7 @@ internal fun Idle(
             InfoDot(size = 22.dp, borderWidth = 1.5.dp, fontSize = 14.sp)
             Text(
                 text = if (chosen) "C'est parti pour un bon moment.\nTu peux aller prendre un café,\non s'occupe du reste. ☕"
-                else "Aucune de vos données n'est supprimée ni collectée.",
+                else "Aucune de tes données n'est supprimée ni collectée.",
                 fontSize = if (chosen) 13.sp else 12.sp,
                 color = if (chosen) Color.Black else Palette.Muted,
                 textAlign = TextAlign.Center,

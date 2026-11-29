@@ -139,7 +139,7 @@ class AppFlowsTest {
         // The test photos have no known place: the Intérieur filter drops them all.
         compose.onNodeWithText("Intérieur ✕").assertExists()
         compose.onNodeWithText("1").assertExists()
-        compose.onNodeWithText("Essayez de retirer un filtre.").assertExists()
+        compose.onNodeWithText("Essaie de retirer un filtre.").assertExists()
         compose.onNodeWithText("Intérieur ✕").performClick()
         compose.onNodeWithContentDescription("facture_fictive.png").assertExists()
     }
@@ -215,7 +215,7 @@ class AppFlowsTest {
         compose.onNodeWithText("24 dernières heures").performClick()
         back()
         compose.onNodeWithText("24 dernières heures ✕").assertExists()
-        compose.onNodeWithText("Essayez de retirer un filtre.").assertExists()
+        compose.onNodeWithText("Essaie de retirer un filtre.").assertExists()
         compose.onNodeWithText("24 dernières heures ✕").performClick()
         compose.onNodeWithContentDescription("facture_fictive.png").assertExists()
         // ... but it is in the last 7 days.
@@ -254,7 +254,7 @@ class AppFlowsTest {
         compose.onNodeWithText("Choisir des dates…").performClick()
         compose.onNodeWithContentDescription("Mois précédent").assertExists()
         compose.onNodeWithContentDescription("Mois suivant").assertExists()
-        compose.onNodeWithText("Choisissez des dates").assertExists()
+        compose.onNodeWithText("Choisis des dates").assertExists()
         compose.onNodeWithText("Ce mois").performClick()
         compose.onNode(hasText("Valider", substring = true)).assertExists()
         back()
@@ -270,6 +270,6 @@ class AppFlowsTest {
         compose.onNodeWithText("Aujourd'hui").performClick()
         compose.onNode(hasText("Valider", substring = true) and hasClickAction()).performClick()
         back()
-        compose.onNodeWithText("Essayez de retirer un filtre.").assertExists()
+        compose.onNodeWithText("Essaie de retirer un filtre.").assertExists()
     }
 }

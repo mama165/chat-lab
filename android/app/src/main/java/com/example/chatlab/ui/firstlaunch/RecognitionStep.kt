@@ -82,14 +82,14 @@ fun RecognitionStep(onPickPhotos: () -> Unit) {
             .alpha(RecognitionTimeline.blockAlpha(t))
     ) {
         Text(
-            text = "Où se cachent vos photos ? 🕵️",
+            text = "Où se cachent tes photos ? 🕵️",
             color = Ink,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Pour les retrouver, il faut d’abord les parcourir. Choisissez le dossier où elles se trouvent.",
+            text = "Pour les retrouver, il faut d’abord les parcourir. Choisis le dossier où elles se trouvent.",
             color = Ink,
             fontSize = 15.sp,
             lineHeight = 22.sp
@@ -167,7 +167,7 @@ fun RecognitionStep(onPickPhotos: () -> Unit) {
             InfoSymbol(size = 16.dp)
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Aucune de vos données n’est supprimée ni collectée.",
+                text = "Aucune de tes données n’est supprimée ni collectée.",
                 color = Check,
                 fontSize = 12.sp
             )
