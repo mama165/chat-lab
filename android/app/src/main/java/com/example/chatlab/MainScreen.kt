@@ -98,6 +98,8 @@ private fun AppContent() {
     val liveVersion by LiveLibrary.changes.collectAsState()
     val loaded = library != null
     val entries = remember(loaded, liveVersion) { if (loaded) LiveLibrary.snapshot() else emptyList() }
+    // No photo analysed yet: the search tab is hidden, so the Photos tab is the one shown.
+    LaunchedEffect(entries.isEmpty()) { if (entries.isEmpty()) tab = 1 }
     val libraryLoading = !loaded
 
     BackHandler(enabled = page != Page.TABS) { page = page.parent() }
@@ -191,7 +193,7 @@ private fun AppContent() {
                         tab = 1
                     },
                 )
-                BottomTabs(selected = tab, onSelect = { tab = it })
+                BottomTabs(selected = tab, onSelect = { tab = it }, searchEnabled = entries.isNotEmpty())
             }
         }
     }
