@@ -262,7 +262,7 @@ internal fun finishedSubtitle(sources: List<SourceFolder>, lastRun: RunReport?, 
 
 /** View 1.1.6.1: the analysis is finished; the question is whether to analyse a new folder, or to search. */
 @Composable
-private fun FinishedView(sources: List<SourceFolder>, lastRun: RunReport?, onChoose: () -> Unit, onSearch: () -> Unit) {
+private fun FinishedView(sources: List<SourceFolder>, lastRun: RunReport?, onChoose: (() -> Unit)?, onSearch: () -> Unit) {
     Text("Analyse terminée 🎉", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
     val context = LocalContext.current
     val savedFolder = remember { Diagnostics.savedProgress(context).folder }
@@ -284,7 +284,7 @@ private fun FinishedView(sources: List<SourceFolder>, lastRun: RunReport?, onCho
         modifier = Modifier.padding(top = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PrimaryButton("Oui, choisir un dossier", onClick = onChoose, enabled = true, modifier = Modifier.weight(1f))
+        if (onChoose != null) PrimaryButton("Oui, choisir un dossier", onClick = onChoose, enabled = true, modifier = Modifier.weight(1f))
         OutlineButton("Non, rechercher", onClick = onSearch, modifier = Modifier.weight(1f))
     }
 }
@@ -379,10 +379,34 @@ internal fun Idle(
     val appContext = LocalContext.current
     var finished by remember { mutableStateOf(Diagnostics.finished(appContext)) }
     var choosing by remember { mutableStateOf(false) }
+    // The folders still to analyse are looked for as soon as the analysis is finished: when there is none, the end
+    // screen is shown at once, and the person is not asked to add a folder that does not exist.
+    var ready by remember { mutableStateOf<List<ChoiceOrder.Offer>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(finished) {
+        if (finished) {
+            ready = null
+            failed = false
+            try {
+                ready = loadOffers(appContext)
+            } catch (e: Exception) {
+                failed = true
+            }
+        }
+    }
     if (finished) {
-        if (choosing) {
-            ChoiceScreen(
-                analysed = lastRun?.folders.orEmpty().map { ChoiceOrder.Analysed(it.name, it.analyzed) },
+        val searchNow = {
+            Diagnostics.clearFinished(appContext)
+            onSearch()
+        }
+        val analysed = lastRun?.folders.orEmpty().map { ChoiceOrder.Analysed(it.name, it.analyzed) }
+        val offers = ready
+        when (ChoiceOrder.finishedStage(offers, failed, choosing)) {
+            ChoiceOrder.FinishedStage.LOADING -> FinishedLoading()
+            ChoiceOrder.FinishedStage.ALL_DONE -> AllDoneScreen(analysed, onSearch = searchNow)
+            ChoiceOrder.FinishedStage.CHOOSING -> ChoiceScreen(
+                offers = offers.orEmpty(),
+                analysed = analysed,
                 onLaunch = { path ->
                     Sources.addPath(appContext, path)
                     Diagnostics.clearFinished(appContext)
@@ -390,20 +414,18 @@ internal fun Idle(
                     choosing = false
                     startFullAnalysis(appContext)
                 },
-                onSearch = {
-                    Diagnostics.clearFinished(appContext)
-                    onSearch()
-                },
             )
-        } else {
-            FinishedView(
+            ChoiceOrder.FinishedStage.QUESTION -> FinishedView(
                 sources = sources,
                 lastRun = lastRun,
                 onChoose = { choosing = true },
-                onSearch = {
-                    Diagnostics.clearFinished(appContext)
-                    onSearch()
-                },
+                onSearch = searchNow,
+            )
+            ChoiceOrder.FinishedStage.SEARCH_ONLY -> FinishedView(
+                sources = sources,
+                lastRun = lastRun,
+                onChoose = null,
+                onSearch = searchNow,
             )
         }
         return
