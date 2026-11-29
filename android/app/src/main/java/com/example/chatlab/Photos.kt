@@ -293,10 +293,16 @@ private fun FinishedView(sources: List<SourceFolder>, lastRun: RunReport?, onCho
  * View 1.1.5: the analysis was interrupted (paused and closed, or stopped without warning). Its own
  * screen, not a banner: the photos already read are kept, and it can be taken again.
  */
+/** The sentence of the interrupted view: a pause the person asked for is not announced as a stop. */
+internal fun interruptedText(byUser: Boolean, ready: Int): String =
+    (if (byUser) "L'analyse est en pause." else "L'app s'est arrêtée pendant l'analyse.") +
+        "\nRien n'est perdu : les $ready photos prêtes restent disponibles."
+
 @Composable
 private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
     val context = LocalContext.current
     val saved = remember { Diagnostics.savedProgress(context) }
+    val byUser = remember { Diagnostics.pausedByUser(context) }
     val folder = saved.folder.ifEmpty { sources.firstOrNull()?.name.orEmpty() }
     val fraction = if (saved.total > 0) (saved.done.toFloat() / saved.total).coerceIn(0f, 1f) else 0f
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
@@ -330,7 +336,7 @@ private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoDot()
         Text(
-            "L'app s'est arrêtée pendant l'analyse.\nRien n'est perdu : les ${saved.ready} photos prêtes restent disponibles.",
+            interruptedText(byUser, saved.ready),
             fontSize = 12.sp,
             color = Color.Black,
             lineHeight = 17.sp,

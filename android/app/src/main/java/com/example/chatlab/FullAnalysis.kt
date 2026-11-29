@@ -461,6 +461,8 @@ class AnalysisService : Service() {
                 RunState.STOPPING -> progress.resuming(now).copy(message = "Arrêt en cours…")
             }
         }
+        // Remembered: a pause the person asked for is not an interruption they did not want.
+        Diagnostics.setPaused(this, state == RunState.PAUSED)
         notifyProgress()
     }
 
