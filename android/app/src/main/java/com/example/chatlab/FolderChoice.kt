@@ -51,7 +51,7 @@ internal suspend fun loadOffers(context: Context): List<ChoiceOrder.Offer> = wit
     }
     val scan = FolderScanner.scan(JavaDirNode(File(storage)), reusable = { known.reusableMime(it) })
     val pending = scan.candidates.filter { known.toAnalyse(it.file) }.map { it.file.id }
-    ChoiceOrder.offersFor(roots, storage, pending) { false }
+    ChoiceOrder.offersFor(roots, pending) { false }
 }
 
 private val SoftBlue = Color(0xFFF2F6FC)

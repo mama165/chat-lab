@@ -1,5 +1,7 @@
 package com.example.chatlab
 
+import java.io.File
+
 /**
  * The folders offered for a new analysis, as the choice of view 1.1.6.2 shows them:
  * - only the highest folder that holds photos to analyse: a folder whose subfolders hold them is
@@ -28,16 +30,21 @@ object ChoiceOrder {
 
     /**
      * The offers for a new analysis: only the photos not yet analysed count ([isAnalysed] tells
-     * which ones are already in the library), counted under [root], then ordered as [offers].
+     * which ones are already in the library). Each photo is counted once, in its own folder; [total] then
+     * adds the subfolders, so a photo is never counted twice in the total of a folder above it.
      */
     fun offersFor(
         roots: List<FolderNode>,
-        root: String,
         photoPaths: Collection<String>,
         isAnalysed: (String) -> Boolean,
     ): List<Offer> {
-        val pending = photoPaths.filterNot(isAnalysed)
-        return offers(roots, FolderCounts.countByFolder(pending, root))
+        val own = HashMap<String, Int>()
+        for (path in photoPaths) {
+            if (isAnalysed(path)) continue
+            val folder = File(path).parent ?: continue
+            own[folder] = (own[folder] ?: 0) + 1
+        }
+        return offers(roots, own)
     }
 
     /** A number with a space between the thousands, as the screens write it: 1 460. */
