@@ -92,6 +92,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 
 /** Photos tab: the folders to analyse, the report of the last analysis, then the progress. */
 @Composable
@@ -262,12 +264,7 @@ private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit, onBa
     Text("Analyse terminée", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(
-            modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        }
+        InfoDot(size = 16.dp, borderWidth = 1.2.dp, fontSize = 11.sp)
         Text("Tout est prêt : tu peux chercher dans tes photos.", fontSize = 12.sp, color = Color.Black, lineHeight = 17.sp)
     }
     PrimaryButton("Rechercher", onClick = onSearch, enabled = true)
@@ -290,12 +287,7 @@ private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
     Text("Analyse à reprendre", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(
-            modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        }
+        InfoDot(size = 16.dp, borderWidth = 1.2.dp, fontSize = 11.sp)
         Text(
             "L’analyse n’est pas terminée. Les photos déjà prêtes restent disponibles.",
             fontSize = 12.sp,
@@ -483,12 +475,7 @@ internal fun Idle(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                modifier = Modifier.size(22.dp).border(1.5.dp, Color.Black, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("i", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-            }
+            InfoDot(size = 22.dp, borderWidth = 1.5.dp, fontSize = 14.sp)
             Text(
                 text = if (chosen) "C'est parti pour un bon moment.\nTu peux aller prendre un café,\non s'occupe du reste. ☕"
                 else "Aucune de vos données n'est supprimée ni collectée.",
@@ -743,12 +730,7 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     if (!progress.paused) RecentPhotos(progress.recent, progress.done, progress.total)
     if (!progress.paused) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-            }
+            InfoDot(size = 16.dp, borderWidth = 1.2.dp, fontSize = 11.sp)
             Text(
                 "Ça peut prendre du temps. Tu peux quitter l’app : on te préviendra quand ce sera terminé.",
                 fontSize = 12.sp,
@@ -764,19 +746,19 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     }
 }
 
-/** The small circle with an "i", the letter centred in it. */
+/** The small circle with an "i", the letter centred in it (no font padding, so it sits in the middle). */
 @Composable
-private fun InfoDot() {
+private fun InfoDot(size: Dp = 16.dp, borderWidth: Dp = 1.2.dp, fontSize: TextUnit = 11.sp) {
     Box(
-        modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
+        modifier = Modifier.size(size).border(borderWidth, Color.Black, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             "i",
-            fontSize = 11.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             color = Color.Black,
-            lineHeight = 11.sp,
+            lineHeight = fontSize,
             style = androidx.compose.ui.text.TextStyle(
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
             ),
