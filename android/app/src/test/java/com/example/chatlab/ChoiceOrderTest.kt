@@ -154,19 +154,34 @@ class ChoiceOrderTest {
         )
     }
 
+    private val some = listOf(ChoiceOrder.Offer("/s/A", "A", 1))
+
     @Test
-    fun theChoiceWaitsWhileTheOffersAreLookedFor() {
-        assertEquals(ChoiceOrder.Stage.LOADING, ChoiceOrder.stage(null))
+    fun theFinishedScreenWaitsWhileTheFoldersAreLookedFor() {
+        assertEquals(ChoiceOrder.FinishedStage.LOADING, ChoiceOrder.finishedStage(null, failed = false, choosing = false))
     }
 
     @Test
-    fun theChoiceShowsTheOffersWhenThereAreSome() {
-        assertEquals(ChoiceOrder.Stage.CHOOSING, ChoiceOrder.stage(listOf(ChoiceOrder.Offer("/s/A", "A", 1))))
+    fun withNothingLeftTheEndScreenComesAtOnceWithoutTheQuestion() {
+        assertEquals(ChoiceOrder.FinishedStage.ALL_DONE, ChoiceOrder.finishedStage(emptyList(), failed = false, choosing = false))
+        // Even if the person had pressed Oui before the answer arrived.
+        assertEquals(ChoiceOrder.FinishedStage.ALL_DONE, ChoiceOrder.finishedStage(emptyList(), failed = false, choosing = true))
     }
 
     @Test
-    fun theEndIsShownWhenNothingIsLeftToAnalyse() {
-        assertEquals(ChoiceOrder.Stage.ALL_DONE, ChoiceOrder.stage(emptyList()))
+    fun withFoldersLeftTheQuestionComesFirst() {
+        assertEquals(ChoiceOrder.FinishedStage.QUESTION, ChoiceOrder.finishedStage(some, failed = false, choosing = false))
+    }
+
+    @Test
+    fun afterOuiTheFoldersAlreadyReadAreChosenFrom() {
+        assertEquals(ChoiceOrder.FinishedStage.CHOOSING, ChoiceOrder.finishedStage(some, failed = false, choosing = true))
+    }
+
+    @Test
+    fun whenTheSearchFailedNothingIsKnownAndOnlyTheSearchIsOffered() {
+        assertEquals(ChoiceOrder.FinishedStage.SEARCH_ONLY, ChoiceOrder.finishedStage(null, failed = true, choosing = false))
+        assertEquals(ChoiceOrder.FinishedStage.SEARCH_ONLY, ChoiceOrder.finishedStage(some, failed = true, choosing = true))
     }
 
     @Test

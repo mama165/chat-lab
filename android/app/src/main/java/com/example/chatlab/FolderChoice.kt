@@ -78,39 +78,23 @@ private fun Tick(size: androidx.compose.ui.unit.Dp, fontSize: TextUnit, color: C
 }
 
 /**
- * View 1.1.6.2: one folder is chosen from the offers, as large cards. Nothing is selected at the start; the
- * launch bar under the list is greyed until a folder is chosen, and choosing starts nothing by itself. The
- * bar and the information appear only once the folders are shown. The folders analysed before are listed
- * greyed at the end, apart from the offers. When nothing is left to analyse, the end screen (view 1.1.6.3)
- * takes the place of the choice.
+ * View 1.1.6.2: one folder is chosen from the [offers] already read, as large cards. Nothing is selected at the
+ * start; the launch bar under the list is greyed until a folder is chosen, and choosing starts nothing by
+ * itself. The folders analysed before are listed greyed at the end, apart from the offers.
  */
 @Composable
 internal fun ChoiceScreen(
+    offers: List<ChoiceOrder.Offer>,
     analysed: List<ChoiceOrder.Analysed>,
     onLaunch: (path: String) -> Unit,
-    onSearch: () -> Unit,
 ) {
-    val context = LocalContext.current
-    var offers by remember { mutableStateOf<List<ChoiceOrder.Offer>?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        offers = try {
-            loadOffers(context)
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-    val list = offers
-    when (ChoiceOrder.stage(list)) {
-        ChoiceOrder.Stage.LOADING -> Loading()
-        ChoiceOrder.Stage.ALL_DONE -> AllDone(analysed, onSearch)
-        ChoiceOrder.Stage.CHOOSING -> Choosing(list.orEmpty(), analysed, selected, { selected = it }, onLaunch)
-    }
+    Choosing(offers, analysed, selected, { selected = it }, onLaunch)
 }
 
-/** The wait while the folders are looked for: no bar and no information yet. */
+/** The wait while the folders are looked for at the end of the analysis: no bar and no information yet. */
 @Composable
-private fun Loading() {
+internal fun FinishedLoading() {
     Text("Analyse terminée 🎉", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
     Text(
         "Choisis un dossier 👇",
@@ -164,7 +148,7 @@ private fun Choosing(
 
 /** The end: every folder with photos is analysed. What it means, and where to go from here. */
 @Composable
-private fun AllDone(analysed: List<ChoiceOrder.Analysed>, onSearch: () -> Unit) {
+internal fun AllDoneScreen(analysed: List<ChoiceOrder.Analysed>, onSearch: () -> Unit) {
     Text("Tout est analysé 🎉", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
     Text(
         "Tous tes dossiers avec des photos sont déjà analysés. Tu peux chercher dans toutes tes photos.",

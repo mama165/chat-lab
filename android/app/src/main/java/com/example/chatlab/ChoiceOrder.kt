@@ -69,13 +69,19 @@ object ChoiceOrder {
     /** The line of an analysed folder: "233 photos". */
     fun analysedLine(photos: Int): String = "${spaced(photos)} photos"
 
-    /** What the choice screen shows: the wait, the offers, or the end when nothing is left to analyse. */
-    enum class Stage { LOADING, CHOOSING, ALL_DONE }
+    /** What the finished screen shows. */
+    enum class FinishedStage { LOADING, QUESTION, SEARCH_ONLY, CHOOSING, ALL_DONE }
 
-    /** The stage for the offers read so far: null while they are looked for. */
-    fun stage(offers: List<Offer>?): Stage = when {
-        offers == null -> Stage.LOADING
-        offers.isEmpty() -> Stage.ALL_DONE
-        else -> Stage.CHOOSING
+    /**
+     * The finished screen looks for the folders at once, so the person is never asked to add a folder when
+     * there is none: nothing left gives the end screen straight away. [offers] is null while they are looked
+     * for. When the search failed, nothing is known: the question stays, with the search only.
+     */
+    fun finishedStage(offers: List<Offer>?, failed: Boolean, choosing: Boolean): FinishedStage = when {
+        failed -> FinishedStage.SEARCH_ONLY
+        offers == null -> FinishedStage.LOADING
+        offers.isEmpty() -> FinishedStage.ALL_DONE
+        choosing -> FinishedStage.CHOOSING
+        else -> FinishedStage.QUESTION
     }
 }
