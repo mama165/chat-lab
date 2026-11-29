@@ -1,5 +1,6 @@
 package com.example.chatlab
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -96,8 +102,24 @@ fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit, compact: 
                     .background(Palette.Accent),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("›", fontSize = if (compact) 16.sp else 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (compact) LoupeCheck(Modifier.size(18.dp)) else Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
+    }
+}
+
+/** The loupe with a check, the symbol of the analysis in the blue thumb (view 1.1.3). Drawn in a 60-unit frame. */
+@Composable
+fun LoupeCheck(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier = modifier) {
+        val k = size.minDimension / 60f
+        drawCircle(color = color, radius = 16f * k, center = Offset(26f * k, 26f * k), style = Stroke(width = 5f * k))
+        drawLine(color = color, start = Offset(38f * k, 38f * k), end = Offset(52f * k, 52f * k), strokeWidth = 5f * k, cap = StrokeCap.Round)
+        val check = Path().apply {
+            moveTo(18f * k, 26f * k)
+            lineTo(24f * k, 32f * k)
+            lineTo(34f * k, 22f * k)
+        }
+        drawPath(check, color = color, style = Stroke(width = 4f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

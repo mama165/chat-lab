@@ -83,6 +83,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.graphicsLayer
 
 /** Photos tab: the folders to analyse, the report of the last analysis, then the progress. */
 @Composable
@@ -186,6 +195,64 @@ internal fun PhotosStartStep(showTrail: Boolean = true, onStarted: () -> Unit) {
         },
         onHistory = {},
     )
+}
+
+/** The empty library of view 1.1.3: a box that floats, with a ring that pulses around it. */
+@Composable
+private fun EmptyLibraryIllustration() {
+    val transition = rememberInfiniteTransition(label = "empty library")
+    val float by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = -6f,
+        animationSpec = infiniteRepeatable(animation = tween(1600, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
+        label = "float",
+    )
+    val ring by transition.animateFloat(
+        initialValue = 0.6f,
+        targetValue = 1.5f,
+        animationSpec = infiniteRepeatable(animation = tween(2800, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+        label = "ring",
+    )
+    val ringAlpha by transition.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(animation = tween(2800, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+        label = "ring alpha",
+    )
+    Box(modifier = Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .graphicsLayer { scaleX = ring; scaleY = ring; alpha = ringAlpha }
+                .border(2.dp, Color(0xFFC7D2E6), CircleShape),
+        )
+        Box(
+            modifier = Modifier
+                .size(200.dp, 120.dp)
+                .offset(y = (20f + float).dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = 30.dp)
+                    .size(140.dp, 28.dp)
+                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                    .background(Color(0xFFE6ECF6)),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(y = 20.dp)
+                    .size(200.dp, 100.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Palette.Accent),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = 72.dp, y = 44.dp)
+                    .size(56.dp)
+                    .border(2.dp, Color(0xFF9FB3D6), RoundedCornerShape(12.dp)),
+            )
+        }
+    }
 }
 
 /** View 1.1.6: the analysis is finished; the search opens from here. */
@@ -303,17 +370,76 @@ internal fun Idle(
     val picked = sources.isNotEmpty()
     // The trail of view 1.1.3: the photos are the current step until a folder is chosen, then the analysis.
     if (showTrail) StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
-    Text("Où sont tes photos 🕵️?", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-    if (onPick != null && sources.isEmpty()) {
-        Text(
-            "Choisir le dossier",
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Palette.Accent,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = 4.dp),
-        )
+    EmptyLibraryIllustration()
+    Text(
+        "Ta bibliothèque est vide 🙂",
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Bold,
+        color = Palette.Ink,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        "Pas de panique, l'app n'a encore rien lu. Dis-lui où sont tes photos, lance l'analyse, et tu pourras tout retrouver ensuite ✨",
+        fontSize = 14.sp,
+        lineHeight = 21.sp,
+        color = Color(0xFF4B5563),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    // Step 1 of view 1.1.3: where the photos are. Tapped while empty, it opens the choice; once a folder
+    // is chosen, the folder shows in a pill with its cross, and the cross takes it back out.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFF7F8FA), RoundedCornerShape(14.dp))
+            .then(if (!picked && onPick != null) Modifier.clickable(onClick = onPick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(26.dp).clip(CircleShape).background(if (picked) Palette.Accent else Palette.Soft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (picked) "✓" else "1",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (picked) Color.White else Palette.Accent,
+            )
+        }
+        Text("Où sont tes photos 🕵️?", fontSize = 14.sp, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (picked) {
+            val names = sources.joinToString(", ") { it.name }
+            Row(
+                modifier = Modifier
+                    .background(Color.White, RoundedCornerShape(12.dp))
+                    .border(1.dp, Palette.Line, RoundedCornerShape(12.dp))
+                    .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    names,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Palette.Accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 110.dp),
+                )
+                Box(
+                    modifier = Modifier.size(22.dp).clip(CircleShape).clickable {
+                        sources.forEach { onRemove(it.uri) }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("✕", fontSize = 12.sp, color = Palette.Muted)
+                }
+            }
+        }
     }
-    sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
     // One message at a time: the privacy line first, then the wait message once a folder is chosen.
     Crossfade(targetState = picked, label = "info") { chosen ->
         Column(
