@@ -757,13 +757,31 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
             )
         }
     }
-    if (!progress.paused) DetailsToggle(open = showDetails, onToggle = { showDetails = !showDetails })
     when {
         progress.paused -> PausedScreen(progress)
         reprise -> RepriseScreen(progress, now, showDetails)
-        else -> RunningDetail(progress, now, showDetails)
+        else -> PrimaryButton("Mettre en pause", onClick = { AnalysisService.pause() }, modifier = Modifier.fillMaxWidth())
     }
-    CopyInProgress(progress)
+}
+
+/** The small circle with an "i", the letter centred in it. */
+@Composable
+private fun InfoDot() {
+    Box(
+        modifier = Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "i",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.Black,
+            lineHeight = 11.sp,
+            style = androidx.compose.ui.text.TextStyle(
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ),
+        )
+    }
 }
 
 /** Copies what the run has done so far (the progress and the journal), without stopping it. */
