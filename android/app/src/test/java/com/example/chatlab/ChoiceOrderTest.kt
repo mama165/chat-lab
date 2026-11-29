@@ -53,4 +53,55 @@ class ChoiceOrderTest {
         val paths = listOf("/s/Screenshots/x.png")
         assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(screenshots), "/s", paths) { true })
     }
+
+    @Test
+    fun aTieIsOrderedByName() {
+        val roots = listOf(node("/s/Zeta"), node("/s/Alpha"))
+        val counts = mapOf("/s/Zeta" to 10, "/s/Alpha" to 10)
+        assertEquals(listOf("Alpha", "Zeta"), ChoiceOrder.offers(roots, counts).map { it.name })
+    }
+
+    @Test
+    fun aDeepFolderWithPhotosIsOfferedAsTheHighestFolderAboveIt() {
+        // A and A/B hold nothing themselves, A/B/C holds photos: A is the highest folder with photos.
+        val tree = node("/s/A", node("/s/A/B", node("/s/A/B/C")))
+        val counts = mapOf("/s/A/B/C" to 7)
+        assertEquals(listOf(ChoiceOrder.Offer("/s/A", "A", 7)), ChoiceOrder.offers(listOf(tree), counts))
+    }
+
+    @Test
+    fun theTotalIncludesAllSubfoldersEvenWhenTheRootHasItsOwnPhotos() {
+        val media = node("/s/Media", node("/s/Media/WhatsApp", node("/s/Media/WhatsApp/Sent")))
+        val counts = mapOf("/s/Media" to 5, "/s/Media/WhatsApp/Sent" to 20)
+        assertEquals(25, ChoiceOrder.total(media, counts))
+        assertEquals(listOf(ChoiceOrder.Offer("/s/Media", "Media", 25)), ChoiceOrder.offers(listOf(media), counts))
+    }
+
+    @Test
+    fun photosOutsideTheRootAreNotCounted() {
+        val media = node("/s/Media")
+        val paths = listOf("/other/Media/a.jpg")
+        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(media), "/s", paths) { false })
+    }
+
+    @Test
+    fun noRootGivesNoOffer() {
+        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offers(emptyList(), emptyMap()))
+    }
+
+    @Test
+    fun thousandsAreSpacedAsOnTheScreens() {
+        assertEquals("0", ChoiceOrder.spaced(0))
+        assertEquals("36", ChoiceOrder.spaced(36))
+        assertEquals("214", ChoiceOrder.spaced(214))
+        assertEquals("1 210", ChoiceOrder.spaced(1210))
+        assertEquals("1 460", ChoiceOrder.spaced(1460))
+        assertEquals("12 345 678", ChoiceOrder.spaced(12345678))
+    }
+
+    @Test
+    fun theLineUnderAFolderSaysHowManyPhotosRemain() {
+        assertEquals("1 460 photos à analyser", ChoiceOrder.photosLine(1460))
+        assertEquals("1 photos à analyser", ChoiceOrder.photosLine(1))
+    }
 }

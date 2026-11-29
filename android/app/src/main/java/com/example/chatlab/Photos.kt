@@ -253,17 +253,38 @@ private fun EmptyLibraryIllustration() {
     }
 }
 
-/** View 1.1.6: the analysis is finished; the search opens from here. */
+/** The line under the title of the finished screens: the folder of the run and its photos ready. */
+internal fun finishedSubtitle(sources: List<SourceFolder>, lastRun: RunReport?): String {
+    val folder = lastRun?.folders?.firstOrNull()?.name ?: sources.firstOrNull()?.name.orEmpty()
+    val analyzed = lastRun?.analyzed ?: 0
+    return "📂 $folder · ${ChoiceOrder.spaced(analyzed)} photos prêtes"
+}
+
+/** View 1.1.6.1: the analysis is finished; the question is whether to analyse a new folder, or to search. */
 @Composable
-private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit) {
-    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 4)
-    Text("Analyse terminée", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-    sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        InfoDot(size = 16.dp, borderWidth = 1.2.dp, fontSize = 11.sp)
-        Text("Tout est prêt : tu peux chercher dans tes photos.", fontSize = 12.sp, color = Color.Black, lineHeight = 17.sp)
+private fun FinishedView(sources: List<SourceFolder>, lastRun: RunReport?, onChoose: () -> Unit, onSearch: () -> Unit) {
+    Text("Analyse terminée 🎉", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+    Text(finishedSubtitle(sources, lastRun), fontSize = 15.sp, color = Palette.Muted)
+    Text(
+        "Tu veux analyser un nouveau dossier ? 🤔",
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = Palette.Ink,
+        modifier = Modifier.padding(top = 28.dp),
+    )
+    Text(
+        "Tes photos restent prêtes pour la recherche ✨",
+        fontSize = 14.sp,
+        color = Palette.Muted,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    Row(
+        modifier = Modifier.padding(top = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PrimaryButton("Oui, choisir un dossier", onClick = onChoose, enabled = true, modifier = Modifier.weight(1f))
+        OutlineButton("Non, rechercher", onClick = onSearch, modifier = Modifier.weight(1f))
     }
-    PrimaryButton("Rechercher", onClick = onSearch, enabled = true)
 }
 
 /**
@@ -355,14 +376,30 @@ internal fun Idle(
 ) {
     val appContext = LocalContext.current
     var finished by remember { mutableStateOf(Diagnostics.finished(appContext)) }
+    var choosing by remember { mutableStateOf(false) }
     if (finished) {
-        FinishedView(
-            sources = sources,
-            onSearch = {
-                Diagnostics.clearFinished(appContext)
-                onSearch()
-            },
-        )
+        if (choosing) {
+            ChoiceScreen(
+                subtitle = finishedSubtitle(sources, lastRun),
+                onLaunch = { path ->
+                    Sources.addPath(appContext, path)
+                    Diagnostics.clearFinished(appContext)
+                    finished = false
+                    choosing = false
+                    startFullAnalysis(appContext)
+                },
+            )
+        } else {
+            FinishedView(
+                sources = sources,
+                lastRun = lastRun,
+                onChoose = { choosing = true },
+                onSearch = {
+                    Diagnostics.clearFinished(appContext)
+                    onSearch()
+                },
+            )
+        }
         return
     }
     if (Diagnostics.interrupted(appContext)) {
