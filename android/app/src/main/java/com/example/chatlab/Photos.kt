@@ -410,6 +410,24 @@ internal fun Idle(
             )
         }
         Text("Où sont tes photos 🕵️?", fontSize = 14.sp, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (!picked && onPick != null) {
+            // A large folder symbol on the right: tapping it opens the choice of the folder.
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Palette.Soft)
+                    .clickable(onClick = onPick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_folder),
+                    contentDescription = "Choisir le dossier",
+                    tint = Palette.Accent,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
         if (picked) {
             val names = sources.joinToString(", ") { it.name }
             Row(
