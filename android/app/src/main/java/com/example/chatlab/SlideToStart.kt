@@ -93,7 +93,7 @@ fun SlideToStart(enabled: Boolean, label: String, onStart: () -> Unit, compact: 
                 modifier = Modifier
                     .size(thumbDp)
                     .clip(CircleShape)
-                    .background(if (enabled) Palette.Accent else Palette.Muted),
+                    .background(Palette.Accent),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("›", fontSize = if (compact) 16.sp else 22.sp, fontWeight = FontWeight.Bold, color = Color.White)

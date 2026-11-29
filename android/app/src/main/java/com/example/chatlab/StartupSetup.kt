@@ -179,15 +179,9 @@ fun StartupSetupPage(missing: List<SetupStep>, onChanged: () -> Unit, onNext: ((
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.height(24.dp))
-        // The photos step is the start screen of view 1.1.3, with its own trail.
-        if (stage < 2 && onNext == null) {
-            Text("Premiers pas", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-            StepTrail(labels = listOf("Accès", "Workspace", "Photos"), stage = stage)
-        }
-        if (stage >= 2 || onNext != null) {
-            PhotosStartStep(onStarted = { onNext?.invoke() })
-            return@Column
-        }
+        // The trail and the title do not change between the steps: only the card below does.
+        Text("Premiers pas", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+        StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = stage)
         AnimatedContent(
             targetState = stage,
             transitionSpec = {
@@ -203,6 +197,8 @@ fun StartupSetupPage(missing: List<SetupStep>, onChanged: () -> Unit, onNext: ((
                     found = found,
                     onChoose = pickers.chooseChatlab,
                 )
+                // The photos step and the analysis: the start screen of view 1.1.3, without its own trail.
+                current >= 2 -> PhotosStartStep(showTrail = false, onStarted = { onNext?.invoke() })
                 else -> Unit
             }
         }
