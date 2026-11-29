@@ -255,7 +255,7 @@ private fun EmptyLibraryIllustration() {
 
 /** View 1.1.6: the analysis is finished; the search opens from here. */
 @Composable
-private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit, onBack: () -> Unit) {
+private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit) {
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 4)
     Text("Analyse terminée", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
@@ -264,13 +264,6 @@ private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit, onBa
         Text("Tout est prêt : tu peux chercher dans tes photos.", fontSize = 12.sp, color = Color.Black, lineHeight = 17.sp)
     }
     PrimaryButton("Rechercher", onClick = onSearch, enabled = true)
-    Text(
-        "Revenir aux dossiers",
-        fontSize = 13.sp,
-        color = Palette.Accent,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onBack).padding(8.dp),
-    )
 }
 
 /**
@@ -368,10 +361,6 @@ internal fun Idle(
             onSearch = {
                 Diagnostics.clearFinished(appContext)
                 onSearch()
-            },
-            onBack = {
-                Diagnostics.clearFinished(appContext)
-                finished = false
             },
         )
         return
