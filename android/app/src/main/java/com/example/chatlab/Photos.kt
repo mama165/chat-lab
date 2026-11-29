@@ -742,33 +742,27 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
             .filter { source -> running.folders.none { it.name == source.name } }
             .map { FolderProgress(it.name, done = 0, total = 0, later = true) },
     )
-    var reprise by remember { mutableStateOf(false) }
-    var showDetails by remember { mutableStateOf(false) }
-    LaunchedEffect(progress.loadingModels > 0) {
-        if (progress.loadingModels > 0) reprise = true
+    // A pause shows the interrupted view (1.1.5) alone: the analysis can be resumed from there.
+    if (progress.paused) {
+        InterruptedView(sources, onResume = { AnalysisService.resume() })
+        return
     }
-    // View 1.1.4: the trail on the analysis step, the folder, the photos being read, and what to expect.
+    // View 1.1.4, alone: the trail on the analysis step, the title, the folder, the photos being read,
+    // the progress line, what to expect, and the pause.
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
     Text("Analyse en cours", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     progress.folders.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
-    if (!progress.paused) RecentPhotos(progress.recent, progress.done, progress.total)
-    if (!progress.paused) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            InfoDot(size = 16.dp, borderWidth = 1.2.dp, fontSize = 11.sp)
-            Text(
-                "Ça peut prendre du temps. Tu peux quitter l’app : on te préviendra quand ce sera terminé.",
-                fontSize = 12.sp,
-                color = Color.Black,
-                lineHeight = 17.sp,
-            )
-        }
+    RecentPhotos(progress.recent, progress.done, progress.total)
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        InfoDot()
+        Text(
+            "Ça peut prendre du temps.\nTu peux quitter l’app. On te préviendra quand ce sera terminé.",
+            fontSize = 12.sp,
+            color = Color.Black,
+            lineHeight = 17.sp,
+        )
     }
-    when {
-        // A pause shows the interrupted view (1.1.5): the analysis can be resumed from there.
-        progress.paused -> InterruptedView(sources, onResume = { AnalysisService.resume() })
-        reprise -> RepriseScreen(progress, now, showDetails)
-        else -> PrimaryButton("Mettre en pause", onClick = { AnalysisService.pause() }, modifier = Modifier.fillMaxWidth())
-    }
+    PrimaryButton("Mettre en pause", onClick = { AnalysisService.pause() }, modifier = Modifier.fillMaxWidth())
 }
 
 /** The small circle with an "i", the letter centred in it (no font padding, so it sits in the middle). */
