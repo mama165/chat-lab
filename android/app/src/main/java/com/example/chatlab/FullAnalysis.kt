@@ -64,7 +64,6 @@ object AnalysisProgress {
 class AnalysisService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** The number of photos of the run, the ones already ready included: what the interrupted view shows. */
-    @Volatile private var savedTotal = 0
     private var recorder: AnalysisRecorder? = null
     /** The time of each photo stage in the run in progress. */
     @Volatile private var stageTimes = StageTimes()
@@ -255,14 +254,14 @@ class AnalysisService : Service() {
                 folders = sources.mapIndexed { i, f -> FolderProgress(f.name, 0, plan.processCount(i)) },
             )
         }
-        // The total of the photos is known from the start: it is saved at once, with the photos already ready.
-        savedTotal = LiveLibrary.snapshot().size + total
+        // The total of this run is known from the start: it is saved at once, with the photos already ready.
         Diagnostics.saveProgress(
             this@AnalysisService,
-            LiveLibrary.snapshot().size,
-            savedTotal,
+            0,
+            total,
             sources.getOrNull(plan.toProcess.firstOrNull()?.folderIndex ?: 0)?.name.orEmpty(),
             emptyList(),
+            LiveLibrary.snapshot().size,
         )
         notifyProgress()
 
@@ -431,10 +430,11 @@ class AnalysisService : Service() {
         val now0 = AnalysisProgress.state.value
         Diagnostics.saveProgress(
             this,
-            LiveLibrary.snapshot().size,
-            savedTotal,
+            now0.done,
+            now0.total,
             CurrentFolder.of(now0.folders)?.name.orEmpty(),
             now0.recent.take(4).map { it.id },
+            LiveLibrary.snapshot().size,
         )
         val now = System.currentTimeMillis()
         val state = AnalysisProgress.state.value
