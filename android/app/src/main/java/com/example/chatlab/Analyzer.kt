@@ -81,14 +81,11 @@ class Analyzer(
     private val onNativeMemory: (String, Long, Long) -> Unit = { _, _, _ -> },
     /** Threads of the model session: the share of this worker (0: the runtime's default). */
     private val threads: Int = 0,
-    /** CPU, or GPU through NNAPI for the image model. */
-    private val mode: AnalysisMode = AnalysisMode.CPU,
     /** Called once the image model is loaded, with what ran it (see [provider]). */
     private val onProvider: (String) -> Unit = {},
 ) : AutoCloseable {
-    /** What actually ran the image model: "CPU", "NNAPI", or "CPU (repli)" when NNAPI was refused. */
-    var provider: String = "CPU"
-        private set
+    /** What ran the image model: always the CPU. */
+    val provider: String = "CPU"
     private val appContext = context.applicationContext
 
     private val env = OrtEnvironment.getEnvironment()
@@ -114,15 +111,6 @@ class Analyzer(
         vision = timed(ModelNames.IMAGES) {
             ai.onnxruntime.OrtSession.SessionOptions().apply {
                 if (threads > 0) setIntraOpNumThreads(threads)
-                if (mode == AnalysisMode.GPU) {
-                    // NNAPI sends the image model to the accelerator; when it is refused, the CPU is kept.
-                    provider = try {
-                        addNnapi()
-                        "NNAPI"
-                    } catch (e: Exception) {
-                        "CPU (repli)"
-                    }
-                }
             }.use { ModelFiles.session(env, context, models, "vision_model.onnx", it) }
         }
         val judge = JSONObject(ModelFiles.text(context, models, "judge_vectors.json"))

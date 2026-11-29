@@ -38,7 +38,7 @@ class DiagnosticsInProgressTest {
     @Test
     fun the_summary_gives_the_mode_the_provider_and_the_lowest_free_memory() {
         val progress = JSONObject()
-            .put("mode", "GPU").put("provider", "NNAPI")
+            .put("mode", "CPU").put("provider", "CPU")
             .put("done", 30).put("total", 233).put("percent", 12).put("errors", 0)
         val lines = listOf(
             """{"kind":"sample","data":{"sysAvailMb":900}}""",
@@ -46,8 +46,8 @@ class DiagnosticsInProgressTest {
             """{"kind":"memSample","data":{"sysAvailMb":10}}""",
         )
         val summary = Diagnostics.inProgressBundle(progress, lines, emptyList()).getJSONObject("summary")
-        assertEquals("GPU", summary.getString("mode"))
-        assertEquals("NNAPI", summary.getString("provider"))
+        assertEquals("CPU", summary.getString("mode"))
+        assertEquals("CPU", summary.getString("provider"))
         assertEquals(30, summary.getInt("done"))
         assertEquals(12, summary.getInt("percent"))
         // Only the samples count: the lowest of 900 and 330, not the memSample line.

@@ -3,12 +3,10 @@ package com.example.chatlab
 import android.content.Context
 
 /**
- * How the models run: on the processor (CPU, the default) or through the phone's accelerator
- * (GPU, sent to NNAPI). The automatic choice is not decided yet and is not offered.
+ * How the models run: on the processor. The only engine of the app.
  */
 enum class AnalysisMode {
-    CPU,
-    GPU;
+    CPU;
 
     companion object {
         val DEFAULT = CPU

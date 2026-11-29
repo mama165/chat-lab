@@ -27,9 +27,9 @@ data class Progress(
     val report: String = "",
     /** The last photos analysed, newest first (at most [RECENT_MAX]): shown as thumbnails during the run. */
     val recent: List<FileNode> = emptyList(),
-    /** The mode chosen at the start of the run: "CPU" or "GPU". */
+    /** The engine of the run: always "CPU". */
     val mode: String = "",
-    /** What ran the image model: "CPU", "NNAPI" or "CPU (repli)"; empty until the models are loaded. */
+    /** What ran the image model: "CPU"; empty until the models are loaded. */
     val provider: String = "",
     /** True when the analysis is frozen. */
     val paused: Boolean = false,

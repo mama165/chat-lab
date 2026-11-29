@@ -291,15 +291,9 @@ class AnalysisService : Service() {
                         this@AnalysisService,
                         android.net.Uri.parse(chatlab),
                         threads = threadsPerSession,
-                        mode = mode,
                         onProvider = { name ->
                             provider.compareAndSet("", name)
                             AnalysisProgress.update { p -> p.copy(provider = name) }
-                            Diagnostics.event(
-                                this@AnalysisService,
-                                "engine",
-                                JSONObject().put("requested", mode.name).put("used", name),
-                            )
                         },
                         onModelDone ={ name, millis -> AnalysisProgress.update { it.modelDone(name, millis) } },
                         onStage = { stage, millis -> stageTimes.add(stage, millis) },
