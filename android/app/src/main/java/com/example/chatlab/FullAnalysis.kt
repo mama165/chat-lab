@@ -295,6 +295,11 @@ class AnalysisService : Service() {
                         onProvider = { name ->
                             provider.compareAndSet("", name)
                             AnalysisProgress.update { p -> p.copy(provider = name) }
+                            Diagnostics.event(
+                                this@AnalysisService,
+                                "engine",
+                                JSONObject().put("requested", mode.name).put("used", name),
+                            )
                         },
                         onModelDone ={ name, millis -> AnalysisProgress.update { it.modelDone(name, millis) } },
                         onStage = { stage, millis -> stageTimes.add(stage, millis) },
@@ -532,7 +537,14 @@ class AnalysisService : Service() {
         stopSelf()
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // The person swiped the app away from the recent apps: the analysis may stop with it.
+        Diagnostics.event(this, "taskRemoved", Diagnostics.snapshot(this))
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        Diagnostics.event(this, "serviceDestroyed", Diagnostics.snapshot(this))
         scope.cancel()
         super.onDestroy()
     }
