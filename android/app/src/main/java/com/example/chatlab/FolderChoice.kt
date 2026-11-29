@@ -2,6 +2,8 @@ package com.example.chatlab
 
 import android.content.Context
 import android.os.Environment
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,12 +54,17 @@ internal suspend fun loadOffers(context: Context): List<ChoiceOrder.Offer> = wit
     ChoiceOrder.offersFor(roots, storage, pending) { false }
 }
 
+private val SoftBlue = Color(0xFFF2F6FC)
+private val Hairline = Color(0xFFE4E7EC)
+private val Disabled = Color(0xFF9CA3AF)
+
 /**
- * View 1.1.6.2: the folder is chosen from the offers, one at a time. Nothing is selected at the start;
- * the launch step is greyed until a folder is chosen. Choosing does not start anything by itself.
+ * View 1.1.6.2: one folder is chosen from the offers, as large cards. Nothing is selected at the start; the
+ * launch bar under the list is greyed until a folder is chosen, and choosing starts nothing by itself. The
+ * folders analysed before are listed greyed at the end, apart from the offers.
  */
 @Composable
-internal fun ChoiceScreen(subtitle: String, onLaunch: (path: String) -> Unit) {
+internal fun ChoiceScreen(analysed: List<ChoiceOrder.Analysed>, onLaunch: (path: String) -> Unit) {
     val context = LocalContext.current
     var offers by remember { mutableStateOf<List<ChoiceOrder.Offer>?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -71,57 +76,19 @@ internal fun ChoiceScreen(subtitle: String, onLaunch: (path: String) -> Unit) {
         }
     }
     val chosen = selected != null
+    val list = offers
 
     Text("Analyse terminée 🎉", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
-    Text(subtitle, fontSize = 15.sp, color = Palette.Muted)
+    Text(
+        "Choisis un dossier 👇",
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = Palette.Accent,
+        modifier = Modifier.padding(top = 20.dp),
+    )
 
-    // The steps: 1 choose a folder (checked once one is chosen), 2 launch the analysis (greyed until then).
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 24.dp)
-            .background(Palette.Field, RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (chosen) {
-                Box(Modifier.size(26.dp).background(Palette.Accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                }
-                Text("Dossier choisi", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-            } else {
-                Box(Modifier.size(26.dp).border(2.dp, Palette.Accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("1", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.Accent)
-                }
-                Text("Choisis un dossier 👇", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(26.dp).background(if (chosen) Palette.Accent else Palette.Soft, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("2", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (chosen) Color.White else Palette.Accent)
-            }
-            Text(
-                "Lancer l'analyse",
-                fontSize = 14.sp,
-                color = if (chosen) Palette.Ink else Palette.Muted,
-                modifier = Modifier.weight(1f),
-            )
-            SlideToStart(
-                enabled = chosen,
-                label = "Lancer l'analyse",
-                onStart = { selected?.let(onLaunch) },
-                compact = true,
-            )
-        }
-    }
-
-    // The folders to choose from: one at a time.
-    Column(Modifier.fillMaxWidth().padding(top = 20.dp)) {
-        val list = offers
+    // The cards: one at a time.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when {
             list == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Palette.Accent)
@@ -133,29 +100,112 @@ internal fun ChoiceScreen(subtitle: String, onLaunch: (path: String) -> Unit) {
                 color = Palette.Muted,
             )
             else -> list.forEach { offer ->
-                val isSelected = selected == offer.path
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { selected = offer.path }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .size(22.dp)
-                            .border(1.5.dp, if (isSelected) Palette.Accent else Color(0xFFC4C9D1), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (isSelected) Box(Modifier.size(10.dp).background(Palette.Accent, CircleShape))
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(offer.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-                        Text(ChoiceOrder.photosLine(offer.photos), fontSize = 12.sp, color = Palette.Muted)
-                    }
-                }
+                FolderCard(
+                    name = offer.name,
+                    line = ChoiceOrder.photosLine(offer.photos),
+                    selected = selected == offer.path,
+                    onClick = { selected = offer.path },
+                )
             }
+        }
+    }
+
+    // The launch bar, right under the cards: greyed until a folder is chosen.
+    SlideToStart(
+        enabled = chosen,
+        label = "Glisse pour lancer l'analyse",
+        onStart = { selected?.let(onLaunch) },
+    )
+
+    // The information, under the bar: what happens to the data before a choice, then the wait after it.
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape), contentAlignment = Alignment.Center) {
+            Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        }
+        Text(
+            if (chosen) "Tu peux prendre un café en attendant ☕" else "Aucune de vos données n'est supprimée ni collectée.",
+            fontSize = if (chosen) 13.sp else 12.sp,
+            color = Color.Black,
+        )
+    }
+
+    // The folders analysed before, greyed and apart.
+    val before = ChoiceOrder.analysedBelow(analysed, list.orEmpty())
+    if (list != null && before.isNotEmpty()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("DÉJÀ ANALYSÉS", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Disabled)
+            Box(Modifier.weight(1f).height(1.dp).background(Hairline))
+        }
+        before.forEach { AnalysedCard(it) }
+    }
+}
+
+/** A folder to choose: its name and what is left to analyse, with a round box at the end. */
+@Composable
+private fun FolderCard(name: String, line: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (selected) SoftBlue else Color.White, shape)
+            .border(if (selected) 2.dp else 1.5.dp, if (selected) Palette.Accent else Hairline, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(44.dp).background(Palette.Soft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Text("📂", fontSize = 20.sp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+            Text(line, fontSize = 13.sp, color = Palette.Muted)
+        }
+        Box(
+            Modifier
+                .size(24.dp)
+                .background(if (selected) Palette.Accent else Color.White, CircleShape)
+                .border(1.5.dp, if (selected) Palette.Accent else Color(0xFFC4C9D1), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
+
+/** A folder analysed before: greyed, with no box and nothing to touch. */
+@Composable
+private fun AnalysedCard(folder: ChoiceOrder.Analysed) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFF7F8FA), shape)
+            .border(1.5.dp, Color(0xFFEEF0F3), shape)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(44.dp).background(Color(0xFFEEF0F3), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Text("📂", fontSize = 20.sp, color = Disabled)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(folder.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Disabled)
+            Text(ChoiceOrder.analysedLine(folder.photos), fontSize = 13.sp, color = Color(0xFFB4BAC4))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(20.dp).background(Hairline, CircleShape), contentAlignment = Alignment.Center) {
+                Text("✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Disabled)
+            }
+            Text("Analysé", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Disabled)
         }
     }
 }

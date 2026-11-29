@@ -45,4 +45,20 @@ object ChoiceOrder {
 
     /** The line under a folder: how many photos are still to analyse there. */
     fun photosLine(photos: Int): String = "${spaced(photos)} photos à analyser"
+
+    /** A folder analysed before: its name and the photos of it in the library. */
+    data class Analysed(val name: String, val photos: Int)
+
+    /**
+     * The folders shown greyed under the offers: the ones analysed before, except a folder that still has
+     * photos to analyse (it is then an offer, not greyed). The most photos first. Nothing is supposed: a
+     * folder only appears here when the offers do not contain it.
+     */
+    fun analysedBelow(analysed: List<Analysed>, offers: List<Offer>): List<Analysed> =
+        analysed
+            .filter { folder -> offers.none { it.name == folder.name } }
+            .sortedWith(compareByDescending<Analysed> { it.photos }.thenBy { it.name })
+
+    /** The line of an analysed folder: "233 photos". */
+    fun analysedLine(photos: Int): String = "${spaced(photos)} photos"
 }

@@ -104,4 +104,39 @@ class ChoiceOrderTest {
         assertEquals("1 460 photos à analyser", ChoiceOrder.photosLine(1460))
         assertEquals("1 photos à analyser", ChoiceOrder.photosLine(1))
     }
+
+    @Test
+    fun anAnalysedFolderIsListedGreyedWhenNothingIsLeftToAnalyseInIt() {
+        val offers = listOf(ChoiceOrder.Offer("/s/Media", "Media", 1460))
+        val analysed = listOf(ChoiceOrder.Analysed("Camera", 233))
+        assertEquals(listOf(ChoiceOrder.Analysed("Camera", 233)), ChoiceOrder.analysedBelow(analysed, offers))
+    }
+
+    @Test
+    fun anAnalysedFolderThatStillHasPhotosToAnalyseIsAnOfferNotGreyed() {
+        val offers = listOf(ChoiceOrder.Offer("/s/DCIM/Camera", "Camera", 12))
+        val analysed = listOf(ChoiceOrder.Analysed("Camera", 233))
+        assertEquals(emptyList<ChoiceOrder.Analysed>(), ChoiceOrder.analysedBelow(analysed, offers))
+    }
+
+    @Test
+    fun theAnalysedFoldersAreOrderedByPhotosThenByName() {
+        val analysed = listOf(
+            ChoiceOrder.Analysed("Zeta", 10),
+            ChoiceOrder.Analysed("Camera", 233),
+            ChoiceOrder.Analysed("Alpha", 10),
+        )
+        assertEquals(listOf("Camera", "Alpha", "Zeta"), ChoiceOrder.analysedBelow(analysed, emptyList()).map { it.name })
+    }
+
+    @Test
+    fun noAnalysedFolderGivesNoGreyedSection() {
+        assertEquals(emptyList<ChoiceOrder.Analysed>(), ChoiceOrder.analysedBelow(emptyList(), emptyList()))
+    }
+
+    @Test
+    fun theLineOfAnAnalysedFolderGivesItsPhotos() {
+        assertEquals("233 photos", ChoiceOrder.analysedLine(233))
+        assertEquals("1 024 photos", ChoiceOrder.analysedLine(1024))
+    }
 }

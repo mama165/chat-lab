@@ -380,7 +380,7 @@ internal fun Idle(
     if (finished) {
         if (choosing) {
             ChoiceScreen(
-                subtitle = finishedSubtitle(sources, lastRun),
+                analysed = lastRun?.folders.orEmpty().map { ChoiceOrder.Analysed(it.name, it.analyzed) },
                 onLaunch = { path ->
                     Sources.addPath(appContext, path)
                     Diagnostics.clearFinished(appContext)
