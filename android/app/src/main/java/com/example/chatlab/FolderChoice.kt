@@ -123,9 +123,7 @@ internal fun ChoiceScreen(analysed: List<ChoiceOrder.Analysed>, onLaunch: (path:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(16.dp).border(1.2.dp, Color.Black, CircleShape), contentAlignment = Alignment.Center) {
-            Text("i", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        }
+        InfoDot()
         Text(
             if (chosen) "Tu peux prendre un café en attendant ☕" else "Aucune de vos données n'est supprimée ni collectée.",
             fontSize = if (chosen) 13.sp else 12.sp,
