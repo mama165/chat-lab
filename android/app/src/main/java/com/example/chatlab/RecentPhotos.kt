@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import com.example.chatlab.ui.glow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -41,6 +42,27 @@ object Thumbnails {
 
     /** Frees the thumbnails: called when the run ends, they are not needed any more. */
     fun clear() = cache.evictAll()
+
+    /** The same small copy, read from an address: a content address or a file path. */
+    fun loadId(context: android.content.Context, id: String): Bitmap? {
+        cache.get(id)?.let { return it }
+        return try {
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = 16
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val stream = if (id.startsWith("content://")) {
+                context.contentResolver.openInputStream(android.net.Uri.parse(id))
+            } else {
+                java.io.File(id).takeIf { it.exists() }?.inputStream()
+            }
+            val bitmap = stream?.use { BitmapFactory.decodeStream(it, null, options) }
+            if (bitmap != null) cache.put(id, bitmap)
+            bitmap
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     fun load(file: FileNode): Bitmap? {
         cache.get(file.id)?.let { return it }
@@ -62,6 +84,30 @@ object Thumbnails {
  * The last photos analysed, as thumbnails. They move on every [STEP_MS]: the window of photos shown
  * slides one photo to the left, so the person sees the analysis reading their own photos.
  */
+/** A thumbnail read from the address of a photo (a file path or a content address), for the interrupted view. */
+@Composable
+fun StoredThumb(id: String) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, id) {
+        value = withContext(Dispatchers.IO) { Thumbnails.loadId(context, id) }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Palette.Line),
+    ) {
+        bitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
 /**
  * The photos shown at one turn: at most [slots] of the recent ones, rotated by one each turn.
  * Pure, so the rotation can be tested without the phone.
