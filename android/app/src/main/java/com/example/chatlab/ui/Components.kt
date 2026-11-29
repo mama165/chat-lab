@@ -290,7 +290,7 @@ fun TextDivider(text: String) {
 
 /** Bottom bar: the two tabs. */
 @Composable
-fun BottomTabs(selected: Int, onSelect: (Int) -> Unit) {
+fun BottomTabs(selected: Int, onSelect: (Int) -> Unit, searchEnabled: Boolean = true) {
     Column {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
         Row(
@@ -298,6 +298,8 @@ fun BottomTabs(selected: Int, onSelect: (Int) -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             listOf("Rechercher", "Photos").forEachIndexed { index, label ->
+                // While the library is empty there is nothing to search: the tab is not shown.
+                if (index == 0 && !searchEnabled) return@forEachIndexed
                 val on = index == selected
                 Text(
                     label,
