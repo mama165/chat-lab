@@ -712,7 +712,8 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
     Text("Analyse en cours", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     CurrentFolder.of(progress.folders)?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
-    RecentPhotos(progress.recent, progress.done, progress.total)
+    val shown = CurrentFolder.shown(progress.folders, progress.done, progress.total)
+    RecentPhotos(progress.recent, shown.first, shown.second)
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoDot()
         Text(

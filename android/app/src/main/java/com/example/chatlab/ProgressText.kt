@@ -9,6 +9,8 @@ data class FolderProgress(
     val current: String = "",
     /** Added while the analysis runs: not read by it, it waits for the next analysis. */
     val later: Boolean = false,
+    /** Photos of this folder already analysed before this run: they count in the folder's gauge. */
+    val before: Int = 0,
 ) {
     /** Nothing new in this folder: it is not read again. */
     val nothingNew: Boolean get() = total == 0

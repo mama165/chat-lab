@@ -251,14 +251,15 @@ class AnalysisService : Service() {
                 total = total,
                 mode = mode.name,
                 message = if (total == 0) "Rien de nouveau" else "",
-                folders = sources.mapIndexed { i, f -> FolderProgress(f.name, 0, plan.processCount(i)) },
+                folders = sources.mapIndexed { i, f -> FolderProgress(f.name, 0, plan.processCount(i), before = plan.carried.count { it.folderIndex == i }) },
             )
         }
         // The total of this run is known from the start: it is saved at once, with the photos already ready.
+        val startShown = CurrentFolder.shown(AnalysisProgress.state.value.folders, 0, total)
         Diagnostics.saveProgress(
             this@AnalysisService,
-            0,
-            total,
+            startShown.first,
+            startShown.second,
             sources.getOrNull(plan.toProcess.firstOrNull()?.folderIndex ?: 0)?.name.orEmpty(),
             emptyList(),
             LiveLibrary.snapshot().size,
@@ -428,10 +429,11 @@ class AnalysisService : Service() {
     private fun publish(folderIndex: Int, name: String, errors: Int) {
         AnalysisProgress.update { it.advancing(folderIndex, name).copy(running = true, errors = errors) }
         val now0 = AnalysisProgress.state.value
+        val shown = CurrentFolder.shown(now0.folders, now0.done, now0.total)
         Diagnostics.saveProgress(
             this,
-            now0.done,
-            now0.total,
+            shown.first,
+            shown.second,
             CurrentFolder.of(now0.folders)?.name.orEmpty(),
             now0.recent.take(4).map { it.id },
             LiveLibrary.snapshot().size,
