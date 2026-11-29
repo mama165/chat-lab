@@ -254,6 +254,16 @@ private fun EmptyLibraryIllustration() {
 }
 
 /**
+ * Whether the Photos tab shows the end screens (view 1.1.6.x). They come right after a run, and they stay: a library
+ * already analysed is never shown as empty. An interrupted run comes first, so that it can be resumed.
+ */
+internal fun showsFinished(justFinished: Boolean, interrupted: Boolean, lastRun: RunReport?): Boolean = when {
+    interrupted -> false
+    justFinished -> true
+    else -> lastRun?.folders.orEmpty().sumOf { it.analyzed } > 0
+}
+
+/**
  * The trail of the first steps (access, workspace, photos, analysis) is for the first analysis only: once a run
  * has been recorded, the person knows the way and the trail is left out.
  */
@@ -389,7 +399,11 @@ internal fun Idle(
     onHistory: () -> Unit,
 ) {
     val appContext = LocalContext.current
-    var finished by remember { mutableStateOf(Diagnostics.finished(appContext)) }
+    // The end screens stay while nothing new is to analyse: once a run has analysed photos, coming back to the tab
+    // shows them again, not the empty library of the first launch.
+    var finished by remember {
+        mutableStateOf(showsFinished(Diagnostics.finished(appContext), Diagnostics.interrupted(appContext), lastRun))
+    }
     var choosing by remember { mutableStateOf(false) }
     // The folders still to analyse are looked for as soon as the analysis is finished: when there is none, the end
     // screen is shown at once, and the person is not asked to add a folder that does not exist.
