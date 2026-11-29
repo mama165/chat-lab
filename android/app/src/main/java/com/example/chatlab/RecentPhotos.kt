@@ -92,16 +92,22 @@ fun RecentPhotos(recent: List<FileNode>, done: Int, total: Int) {
         }
     }
     val glow by animateFloatAsState(targetValue = if (lit) 1f else 0f, animationSpec = tween(900), label = "glow")
-    if (recent.isNotEmpty()) {
-        val window = recentWindow(recent, turn)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        ) {
-            window.forEach { file ->
+    // Always four places of the same size: an empty grey one while there are not yet enough photos.
+    val window = recentWindow(recent, turn)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(4) { slot ->
+            val file = window.getOrNull(slot)
+            if (file != null) {
                 Crossfade(targetState = file, modifier = Modifier.weight(1f).aspectRatio(1f), label = "recent") { node ->
                     Thumb(node, if (node == newest) glow else 0f)
                 }
+            } else {
+                Box(
+                    modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Palette.Line),
+                )
             }
         }
     }
