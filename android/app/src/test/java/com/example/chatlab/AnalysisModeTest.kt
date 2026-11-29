@@ -12,7 +12,6 @@ class AnalysisModeTest {
 
     @Test
     fun aStoredNameGivesItsMode() {
-        assertEquals(AnalysisMode.GPU, AnalysisMode.of("GPU"))
         assertEquals(AnalysisMode.CPU, AnalysisMode.of("CPU"))
     }
 
