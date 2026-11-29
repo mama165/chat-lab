@@ -142,7 +142,7 @@ private fun Choosing(
         label = "Lancer l'analyse",
         onStart = { selected?.let(onLaunch) },
     )
-    InfoLine(if (chosen) "Tu peux prendre un café en attendant ☕" else "Aucune de vos données n'est supprimée ni collectée.", big = chosen)
+    InfoLine(if (chosen) "Tu peux prendre un café en attendant ☕" else "Aucune de tes données n'est supprimée ni collectée.", big = chosen)
     AnalysedSection(ChoiceOrder.analysedBelow(analysed, offers))
 }
 

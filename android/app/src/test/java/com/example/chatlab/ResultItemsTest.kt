@@ -53,7 +53,7 @@ class ResultItemsTest {
         assertEquals(
             ResultItem.End(
                 "Plus de photos proches de « gaufre »",
-                "Les suivantes ne ressemblent plus assez. Essayez d'autres mots, ou retirez un filtre.",
+                "Les suivantes ne ressemblent plus assez. Essaie d'autres mots, ou retire un filtre.",
             ),
             end,
         )
@@ -62,7 +62,7 @@ class ResultItemsTest {
     @Test
     fun endMessageAtTheLimitPointsToTheFilters() {
         val end = resultItems(outcome(close = 1, extra = 30, remaining = 0, limit = true), "gaufre", 24).last() as ResultItem.End
-        assertEquals("Pour aller plus loin, choisissez Large dans les filtres.", end.detail)
+        assertEquals("Pour aller plus loin, choisis Large dans les filtres.", end.detail)
     }
 
     @Test

@@ -32,8 +32,8 @@ fun resultItems(outcome: SearchOutcome, query: String, newFrom: Int): List<Resul
         add(
             ResultItem.End(
                 "Plus de photos proches de « $query »",
-                if (outcome.limitReached) "Pour aller plus loin, choisissez Large dans les filtres."
-                else "Les suivantes ne ressemblent plus assez. Essayez d'autres mots, ou retirez un filtre.",
+                if (outcome.limitReached) "Pour aller plus loin, choisis Large dans les filtres."
+                else "Les suivantes ne ressemblent plus assez. Essaie d'autres mots, ou retire un filtre.",
             ),
         )
     }

@@ -244,8 +244,8 @@ private fun WorkspaceCard(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Qui va nous aider à reconnaître vos photos ? 🤖", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-        Text("Choisissez le workspace qui contient le dossier models.", fontSize = 15.sp, color = Palette.Ink, lineHeight = 22.sp)
+        Text("Qui va nous aider à reconnaître tes photos ? 🤖", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+        Text("Choisis le workspace qui contient le dossier models.", fontSize = 15.sp, color = Palette.Ink, lineHeight = 22.sp)
         when {
             chatlabMissing -> PrimaryButton("Mon workspace", onClick = onChoose)
             modelsMissing -> {
@@ -276,10 +276,10 @@ private fun FinalCard(folder: String, onNext: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Tout est prêt 🎉", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-        Text("On a trouvé vos photos dans $folder 📸", fontSize = 15.sp, color = Palette.Ink)
-        Text("✓  Votre workspace est prêt", fontSize = 15.sp, color = Color.Black)
+        Text("On a trouvé tes photos dans $folder 📸", fontSize = 15.sp, color = Palette.Ink)
+        Text("✓  Ton workspace est prêt", fontSize = 15.sp, color = Color.Black)
         Text("✓  $folder est en route pour la recherche 🔍", fontSize = 15.sp, color = Color.Black)
-        Text("✓  Vous pouvez chercher une photo par description ✨", fontSize = 15.sp, color = Color.Black)
+        Text("✓  Tu peux chercher une photo par description ✨", fontSize = 15.sp, color = Color.Black)
         PrimaryButton("Suivant", onClick = onNext)
     }
 }

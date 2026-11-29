@@ -253,7 +253,7 @@ private fun SheetCalendar(state: SearchUiState, entries: List<LibraryEntry>, onB
         }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                if (range == null) "Touchez un premier jour" else Dates.rangeLabel(range.from, range.to, time.today),
+                if (range == null) "Touche un premier jour" else Dates.rangeLabel(range.from, range.to, time.today),
                 fontSize = 13.sp,
                 color = Palette.Muted,
             )

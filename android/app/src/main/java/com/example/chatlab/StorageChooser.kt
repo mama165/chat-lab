@@ -318,7 +318,7 @@ internal fun AccessPanel(onOpenSettings: () -> Unit, onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         PageHeader("Dossiers", onBack = onBack)
         Spacer(Modifier.height(24.dp))
-        Text("Accès à vos fichiers", fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Palette.Ink)
+        Text("Accès à tes fichiers", fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Palette.Ink)
         Text(
             "Pour choisir les dossiers à analyser, ChatLab doit voir les dossiers du téléphone. Les photos restent sur le téléphone et ne sont jamais modifiées.",
             fontSize = 14.sp,

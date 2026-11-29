@@ -222,14 +222,14 @@ private fun WipeSection(dataVersion: Int, onWiped: () -> Unit) {
                     }
                 }
                 Appear(1000) { WipeLine("✕", Palette.Danger, "Les données créées par l'application") }
-                Appear(1400) { WipeLine("✓", Green, "Vos fichiers originaux restent intacts") }
+                Appear(1400) { WipeLine("✓", Green, "Tes fichiers originaux restent intacts") }
                 Appear(1800) { WipeLine("✓", Green, "Les modèles d'IA") }
             }
         }
         AnimatedVisibility(visible = step == WipeStep.DONE, enter = fadeIn(tween(400))) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Appear(500) { WipeLine("✓", Green, "Données créées par l'application supprimées") }
-                Appear(1100) { WipeLine("✓", Green, "Vos fichiers originaux restent intacts") }
+                Appear(1100) { WipeLine("✓", Green, "Tes fichiers originaux restent intacts") }
             }
         }
     }
