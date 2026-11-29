@@ -35,6 +35,7 @@ object Diagnostics {
     private const val KEY_INTERRUPTED = "interruptedRun"
     private const val KEY_FINISHED = "finishedRun"
     private const val KEY_PROGRESS = "savedProgress"
+    private const val KEY_PAUSED = "pausedByUser"
 
     /**
      * What the analysis had read when it was interrupted. [done] and [total] are the photos of that run only:
@@ -61,6 +62,15 @@ object Diagnostics {
             .putString(KEY_PROGRESS + "Recent", recentIds.joinToString("\n"))
             .apply()
     }
+
+    /** The person paused the analysis (true) or resumed it (false). Survives the closing of the app. */
+    fun setPaused(context: Context, paused: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PAUSED, paused).apply()
+    }
+
+    /** True when the analysis was in a pause the person asked for when the app closed. */
+    fun pausedByUser(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PAUSED, false)
 
     fun savedProgress(context: Context): SavedProgress {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -111,6 +121,7 @@ object Diagnostics {
         synchronized(lock) { current = null }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_CURRENT_RUN)
+            .putBoolean(KEY_PAUSED, false)
             .putBoolean(KEY_FINISHED, reason == "finished")
             .apply()
     }
@@ -156,6 +167,7 @@ object Diagnostics {
             .putString(KEY_CURRENT_RUN, file.path)
             .putBoolean(KEY_FINISHED, false)
             .putBoolean(KEY_INTERRUPTED, false)
+            .putBoolean(KEY_PAUSED, false)
             .apply()
         event(
             context,
