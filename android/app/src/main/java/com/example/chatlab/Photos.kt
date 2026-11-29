@@ -163,7 +163,7 @@ fun PhotosScreen(
  * slide starts the analysis.
  */
 @Composable
-internal fun PhotosStartStep(onStarted: () -> Unit) {
+internal fun PhotosStartStep(showTrail: Boolean = true, onStarted: () -> Unit) {
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     val sources by produceState(initialValue = emptyList<SourceFolder>(), version) {
@@ -171,6 +171,7 @@ internal fun PhotosStartStep(onStarted: () -> Unit) {
     }
     val pickers = rememberFolderPickers { version++ }
     Idle(
+        showTrail = showTrail,
         onPick = pickers.addSource,
         sources = sources,
         lastRun = null,
@@ -265,6 +266,7 @@ private fun EmptyPhotos(onAdd: () -> Unit) {
 /** At rest (view 1.5): the names of the folders, the performance, and the button to start. */
 @Composable
 internal fun Idle(
+    showTrail: Boolean = true,
     onPick: (() -> Unit)? = null,
     onSearch: () -> Unit = {},
     sources: List<SourceFolder>,
@@ -300,7 +302,7 @@ internal fun Idle(
     if (lastRun != null) RunBanner(lastRun, onHistory)
     val picked = sources.isNotEmpty()
     // The trail of view 1.1.3: the photos are the current step until a folder is chosen, then the analysis.
-    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
+    if (showTrail) StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
     Text("Où sont tes photos 🕵️?", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     if (onPick != null && sources.isEmpty()) {
         Text(
@@ -312,8 +314,6 @@ internal fun Idle(
         )
     }
     sources.forEach { folder -> FolderNameRow(folder.name, onRemove = { onRemove(folder.uri) }) }
-    PerformanceChoice()
-    ModeChoice()
     // One message at a time: the privacy line first, then the wait message once a folder is chosen.
     Crossfade(targetState = picked, label = "info") { chosen ->
         Column(
