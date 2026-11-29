@@ -740,7 +740,8 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
         }
     }
     when {
-        progress.paused -> PausedScreen(progress)
+        // A pause shows the interrupted view (1.1.5): the analysis can be resumed from there.
+        progress.paused -> InterruptedView(sources, onResume = { AnalysisService.resume() })
         reprise -> RepriseScreen(progress, now, showDetails)
         else -> PrimaryButton("Mettre en pause", onClick = { AnalysisService.pause() }, modifier = Modifier.fillMaxWidth())
     }
