@@ -34,6 +34,30 @@ object Diagnostics {
     private const val KEY_CURRENT_RUN = "currentRun"
     private const val KEY_INTERRUPTED = "interruptedRun"
     private const val KEY_FINISHED = "finishedRun"
+    private const val KEY_PROGRESS = "savedProgress"
+
+    /** What the analysis had read when it was interrupted: photos done, photos to read, folder, last photos. */
+    data class SavedProgress(val done: Int, val total: Int, val folder: String, val recent: List<String>)
+
+    /** Written after each photo, so that the numbers survive a crash or a forced stop. */
+    fun saveProgress(context: Context, done: Int, total: Int, folder: String, recentIds: List<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_PROGRESS + "Done", done)
+            .putInt(KEY_PROGRESS + "Total", total)
+            .putString(KEY_PROGRESS + "Folder", folder)
+            .putString(KEY_PROGRESS + "Recent", recentIds.joinToString("\n"))
+            .apply()
+    }
+
+    fun savedProgress(context: Context): SavedProgress {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return SavedProgress(
+            done = prefs.getInt(KEY_PROGRESS + "Done", 0),
+            total = prefs.getInt(KEY_PROGRESS + "Total", 0),
+            folder = prefs.getString(KEY_PROGRESS + "Folder", "") ?: "",
+            recent = prefs.getString(KEY_PROGRESS + "Recent", "")?.split("\n")?.filter { it.isNotBlank() }.orEmpty(),
+        )
+    }
     private val lock = Any()
     private val started = System.currentTimeMillis()
     private var installed = false

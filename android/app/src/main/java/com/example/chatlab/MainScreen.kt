@@ -193,7 +193,8 @@ private fun AppContent() {
                         tab = 1
                     },
                 )
-                BottomTabs(selected = tab, onSelect = { tab = it }, searchEnabled = entries.isNotEmpty() && !progress.running)
+                // The bottom bar only when there is something to search: not while the library is empty or an analysis runs.
+                if (entries.isNotEmpty() && !progress.running) BottomTabs(selected = tab, onSelect = { tab = it })
             }
         }
     }

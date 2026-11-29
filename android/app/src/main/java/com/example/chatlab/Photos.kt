@@ -94,6 +94,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 
 /** Photos tab: the folders to analyse, the report of the last analysis, then the progress. */
 @Composable
@@ -143,12 +145,6 @@ fun PhotosScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Spacer(Modifier.height(0.dp))
-        TabTitle(
-            "Photos",
-            onSettings = onSettings,
-            // The plus adds a folder, as in the mockup; not before the chatlab folder and a first folder.
-            onAdd = if (chatlab != null && sources.isNotEmpty()) onAddMore else null,
-        )
         when (photosTab(chatlabChosen = chatlab != null, folders = sources.size, running = progress.running)) {
             PhotosTab.EMPTY -> EmptyPhotos(onAdd = pickers.addSource)
             PhotosTab.RUNNING -> Running(progress, now, sources)
@@ -283,13 +279,41 @@ private fun FinishedView(sources: List<SourceFolder>, onSearch: () -> Unit, onBa
  */
 @Composable
 private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
+    val context = LocalContext.current
+    val saved = remember { Diagnostics.savedProgress(context) }
+    val folder = saved.folder.ifEmpty { sources.firstOrNull()?.name.orEmpty() }
+    val fraction = if (saved.total > 0) (saved.done.toFloat() / saved.total).coerceIn(0f, 1f) else 0f
     StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
-    Text("Analyse à reprendre", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-    sources.firstOrNull()?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
+    Text("Analyse interrompue", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+    Text("📂 $folder · ${saved.done} photos sur ${saved.total}", fontSize = 15.sp, color = Palette.Muted)
+    // The photos already read, always four places of the same size.
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(4) { slot ->
+            val id = saved.recent.getOrNull(slot)
+            Box(modifier = Modifier.weight(1f).aspectRatio(1f)) {
+                if (id != null) StoredThumb(id) else Box(
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Palette.Line),
+                )
+            }
+        }
+    }
+    // The bar stays where the analysis stopped.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(Palette.Soft),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Palette.Accent))
+    }
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        InfoDot(size = 16.dp, borderWidth = 1.2.dp, fontSize = 11.sp)
+        InfoDot()
         Text(
-            "L’analyse n’est pas terminée. Les photos déjà prêtes restent disponibles.",
+            "L'app s'est arrêtée pendant l'analyse.\nRien n'est perdu : les ${saved.done} photos prêtes restent disponibles.",
             fontSize = 12.sp,
             color = Color.Black,
             lineHeight = 17.sp,

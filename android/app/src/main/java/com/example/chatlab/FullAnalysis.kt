@@ -418,6 +418,14 @@ class AnalysisService : Service() {
     @Synchronized
     private fun publish(folderIndex: Int, name: String, errors: Int) {
         AnalysisProgress.update { it.advancing(folderIndex, name).copy(running = true, errors = errors) }
+        val now0 = AnalysisProgress.state.value
+        Diagnostics.saveProgress(
+            this,
+            now0.done,
+            now0.total,
+            now0.folders.firstOrNull()?.name.orEmpty(),
+            now0.recent.take(4).map { it.id },
+        )
         val now = System.currentTimeMillis()
         val state = AnalysisProgress.state.value
         if (now - lastNotified > 1000 || state.done == state.total) {
