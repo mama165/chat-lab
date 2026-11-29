@@ -300,10 +300,11 @@ private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
             }
         }
     }
-    // The bar stays where the analysis stopped.
+    // The bar stays where the analysis stopped, at the same place as in the running view.
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(top = 16.dp)
             .height(4.dp)
             .clip(RoundedCornerShape(2.dp))
             .background(Palette.Soft),
