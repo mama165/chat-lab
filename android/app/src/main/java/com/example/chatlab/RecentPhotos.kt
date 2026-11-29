@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import com.example.chatlab.ui.glow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -179,7 +179,6 @@ private fun Thumb(file: FileNode, glowAlpha: Float) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .glow(glowAlpha)
             .clip(RoundedCornerShape(10.dp))
             .background(Palette.Line),
     ) {
@@ -190,6 +189,10 @@ private fun Thumb(file: FileNode, glowAlpha: Float) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+        // The scintillement: a light veil that flashes over the newest photo, at the same moment as before. No border.
+        if (glowAlpha > 0f) {
+            Box(modifier = Modifier.fillMaxSize().background(Color.White.copy(alpha = glowAlpha * 0.7f)))
         }
     }
 }
