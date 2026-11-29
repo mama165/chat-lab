@@ -147,7 +147,7 @@ fun PhotosScreen(
         Spacer(Modifier.height(0.dp))
         when (photosTab(chatlabChosen = chatlab != null, folders = sources.size, running = progress.running)) {
             PhotosTab.EMPTY -> EmptyPhotos(onAdd = pickers.addSource)
-            PhotosTab.RUNNING -> Running(progress, now, sources)
+            PhotosTab.RUNNING -> Running(progress, now, sources, showTrail = isFirstAnalysis(lastRun))
             PhotosTab.FOLDERS -> Idle(
                 onSearch = onSearch,
                 sources = sources,
@@ -253,6 +253,12 @@ private fun EmptyLibraryIllustration() {
     }
 }
 
+/**
+ * The trail of the first steps (access, workspace, photos, analysis) is for the first analysis only: once a run
+ * has been recorded, the person knows the way and the trail is left out.
+ */
+internal fun isFirstAnalysis(lastRun: RunReport?): Boolean = lastRun == null
+
 /** The line under the title of the finished screens: the folder of the run and its photos ready. */
 internal fun finishedSubtitle(sources: List<SourceFolder>, lastRun: RunReport?, savedFolder: String): String {
     val folder = savedFolder.ifEmpty { sources.firstOrNull()?.name.orEmpty() }
@@ -299,13 +305,13 @@ internal fun interruptedText(byUser: Boolean, ready: Int): String =
         "\nRien n'est perdu : les $ready photos prêtes restent disponibles."
 
 @Composable
-private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
+private fun InterruptedView(sources: List<SourceFolder>, showTrail: Boolean, onResume: () -> Unit) {
     val context = LocalContext.current
     val saved = remember { Diagnostics.savedProgress(context) }
     val byUser = remember { Diagnostics.pausedByUser(context) }
     val folder = saved.folder.ifEmpty { sources.firstOrNull()?.name.orEmpty() }
     val fraction = if (saved.total > 0) (saved.done.toFloat() / saved.total).coerceIn(0f, 1f) else 0f
-    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
+    if (showTrail) StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
     Text("Analyse interrompue", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     Text("📂 $folder · ${saved.done} photos sur ${saved.total}", fontSize = 15.sp, color = Palette.Muted)
     // The photos already read, always four places of the same size.
@@ -437,7 +443,7 @@ internal fun Idle(
         return
     }
     if (Diagnostics.interrupted(appContext)) {
-        InterruptedView(sources, onResume = {
+        InterruptedView(sources, showTrail = isFirstAnalysis(lastRun), onResume = {
             Diagnostics.clearInterrupted(appContext)
             onStart()
         })
@@ -446,7 +452,7 @@ internal fun Idle(
     if (lastRun != null) RunBanner(lastRun, onHistory)
     val picked = sources.isNotEmpty()
     // The trail of view 1.1.3: the photos are the current step until a folder is chosen, then the analysis.
-    if (showTrail) StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
+    if (showTrail && isFirstAnalysis(lastRun)) StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = if (picked) 3 else 2)
     EmptyLibraryIllustration()
     Text(
         "Ta bibliothèque est vide 🙂",
@@ -701,7 +707,7 @@ private fun BannerLine(icon: String, color: Color, number: String, label: String
  * pause (view 2.3). The "Plus de détails" control is at the top, and only when running.
  */
 @Composable
-private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
+private fun Running(running: Progress, now: Long, sources: List<SourceFolder>, showTrail: Boolean) {
     // A folder added while the analysis runs is shown as waiting: the analysis does not read it.
     val progress = running.copy(
         folders = running.folders + sources
@@ -710,12 +716,12 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
     )
     // A pause shows the interrupted view (1.1.5) alone: the analysis can be resumed from there.
     if (progress.paused) {
-        InterruptedView(sources, onResume = { AnalysisService.resume() })
+        InterruptedView(sources, showTrail, onResume = { AnalysisService.resume() })
         return
     }
     // View 1.1.4, alone: the trail on the analysis step, the title, the folder, the photos being read,
     // the progress line, what to expect, and the pause.
-    StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
+    if (showTrail) StepTrail(labels = listOf("Accès", "Workspace", "Photos", "Analyse"), stage = 3)
     Text("Analyse en cours", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     CurrentFolder.of(progress.folders)?.let { Text("📂 ${it.name}", fontSize = 15.sp, color = Palette.Muted) }
     val shown = CurrentFolder.shown(progress.folders, progress.done, progress.total)
