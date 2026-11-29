@@ -699,7 +699,7 @@ private fun Running(running: Progress, now: Long, sources: List<SourceFolder>) {
 
 /** The small circle with an "i", the letter centred in it (no font padding, so it sits in the middle). */
 @Composable
-private fun InfoDot(size: Dp = 16.dp, borderWidth: Dp = 1.2.dp, fontSize: TextUnit = 11.sp) {
+internal fun InfoDot(size: Dp = 16.dp, borderWidth: Dp = 1.2.dp, fontSize: TextUnit = 11.sp) {
     Box(
         modifier = Modifier.size(size).border(borderWidth, Color.Black, CircleShape),
         contentAlignment = Alignment.Center,
