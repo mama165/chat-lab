@@ -198,7 +198,10 @@ fun StartupSetupPage(missing: List<SetupStep>, onChanged: () -> Unit, onNext: ((
                     onChoose = pickers.chooseChatlab,
                 )
                 // The photos step and the analysis: the start screen of view 1.1.3, without its own trail.
-                current >= 2 -> PhotosStartStep(showTrail = false, onStarted = { onNext?.invoke() })
+                // The start screen stacks its own parts: they go in a column, not on top of each other.
+                current >= 2 -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    PhotosStartStep(showTrail = false, onStarted = { onNext?.invoke() })
+                }
                 else -> Unit
             }
         }
