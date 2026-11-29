@@ -440,6 +440,24 @@ internal fun Idle(
             }
         }
     }
+    // Step 2 of view 1.1.3: the number in blue once a folder is chosen, the label, and the small slide.
+    Row(
+        modifier = Modifier.fillMaxWidth().background(Color(0xFFF7F8FA), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(if (picked) Palette.Accent else Color(0xFFE6ECF6)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("2", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (picked) Color.White else Palette.Accent)
+        }
+        Text("Lancer l'analyse", fontSize = 14.sp, color = Palette.Ink, modifier = Modifier.weight(1f))
+        SlideToStart(enabled = picked, label = "Lancer l'analyse", onStart = onStart, compact = true)
+    }
     // One message at a time: the privacy line first, then the wait message once a folder is chosen.
     Crossfade(targetState = picked, label = "info") { chosen ->
         Column(
@@ -462,24 +480,6 @@ internal fun Idle(
                 lineHeight = 19.sp,
             )
         }
-    }
-    // Step 2 of view 1.1.3: the number in blue once a folder is chosen, the label, and the small slide.
-    Row(
-        modifier = Modifier.fillMaxWidth().background(Color(0xFFF7F8FA), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(if (picked) Palette.Accent else Color(0xFFE6ECF6)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("2", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (picked) Color.White else Palette.Accent)
-        }
-        Text("Lancer l'analyse", fontSize = 14.sp, color = Palette.Ink, modifier = Modifier.weight(1f))
-        SlideToStart(enabled = picked, label = "Lancer l'analyse", onStart = onStart, compact = true)
     }
     if (message.isNotBlank()) {
         Text(message, fontSize = 13.sp, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
