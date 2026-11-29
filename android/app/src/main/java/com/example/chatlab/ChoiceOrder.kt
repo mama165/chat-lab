@@ -39,4 +39,10 @@ object ChoiceOrder {
         val pending = photoPaths.filterNot(isAnalysed)
         return offers(roots, FolderCounts.countByFolder(pending, root))
     }
+
+    /** A number with a space between the thousands, as the screens write it: 1 460. */
+    fun spaced(n: Int): String = n.toString().reversed().chunked(3).joinToString(" ").reversed()
+
+    /** The line under a folder: how many photos are still to analyse there. */
+    fun photosLine(photos: Int): String = "${spaced(photos)} photos à analyser"
 }
