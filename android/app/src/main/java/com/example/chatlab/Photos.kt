@@ -330,7 +330,7 @@ private fun InterruptedView(sources: List<SourceFolder>, onResume: () -> Unit) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoDot()
         Text(
-            "L'app s'est arrêtée pendant l'analyse.\nRien n'est perdu : les ${saved.done} photos prêtes restent disponibles.",
+            "L'app s'est arrêtée pendant l'analyse.\nRien n'est perdu : les ${saved.ready} photos prêtes restent disponibles.",
             fontSize = 12.sp,
             color = Color.Black,
             lineHeight = 17.sp,

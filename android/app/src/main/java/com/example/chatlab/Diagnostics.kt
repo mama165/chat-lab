@@ -36,12 +36,25 @@ object Diagnostics {
     private const val KEY_FINISHED = "finishedRun"
     private const val KEY_PROGRESS = "savedProgress"
 
-    /** What the analysis had read when it was interrupted: photos done, photos to read, folder, last photos. */
-    data class SavedProgress(val done: Int, val total: Int, val folder: String, val recent: List<String>)
+    /**
+     * What the analysis had read when it was interrupted. [done] and [total] are the photos of that run only:
+     * the photos done and the photos to read. [ready] is the whole library, the photos already available.
+     */
+    data class SavedProgress(val done: Int, val total: Int, val folder: String, val recent: List<String>, val ready: Int) {
+        companion object {
+            /**
+             * The saved values; [ready] is null for what an older version wrote. There, the done count was the
+             * whole library, so it is the ready count too.
+             */
+            fun of(done: Int, total: Int, folder: String, recent: List<String>, ready: Int?): SavedProgress =
+                SavedProgress(done, total, folder, recent, ready ?: done)
+        }
+    }
 
     /** Written after each photo, so that the numbers survive a crash or a forced stop. */
-    fun saveProgress(context: Context, done: Int, total: Int, folder: String, recentIds: List<String>) {
+    fun saveProgress(context: Context, done: Int, total: Int, folder: String, recentIds: List<String>, ready: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_PROGRESS + "Ready", ready)
             .putInt(KEY_PROGRESS + "Done", done)
             .putInt(KEY_PROGRESS + "Total", total)
             .putString(KEY_PROGRESS + "Folder", folder)
@@ -51,11 +64,12 @@ object Diagnostics {
 
     fun savedProgress(context: Context): SavedProgress {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return SavedProgress(
+        return SavedProgress.of(
             done = prefs.getInt(KEY_PROGRESS + "Done", 0),
             total = prefs.getInt(KEY_PROGRESS + "Total", 0),
             folder = prefs.getString(KEY_PROGRESS + "Folder", "") ?: "",
             recent = prefs.getString(KEY_PROGRESS + "Recent", "")?.split("\n")?.filter { it.isNotBlank() }.orEmpty(),
+            ready = if (prefs.contains(KEY_PROGRESS + "Ready")) prefs.getInt(KEY_PROGRESS + "Ready", 0) else null,
         )
     }
     private val lock = Any()
