@@ -43,7 +43,7 @@ class ChoiceOrderTest {
         val analysed = setOf("/s/Media/WhatsApp/a.jpg", "/s/Media/WhatsApp/b.jpg")
         assertEquals(
             listOf(ChoiceOrder.Offer("/s/Media", "Media", 1)),
-            ChoiceOrder.offersFor(listOf(media), "/s", paths) { it in analysed },
+            ChoiceOrder.offersFor(listOf(media), paths) { it in analysed },
         )
     }
 
@@ -51,7 +51,7 @@ class ChoiceOrderTest {
     fun aFolderWhereEverythingIsAnalysedIsNotOffered() {
         val screenshots = node("/s/Screenshots")
         val paths = listOf("/s/Screenshots/x.png")
-        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(screenshots), "/s", paths) { true })
+        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(screenshots), paths) { true })
     }
 
     @Test
@@ -81,7 +81,7 @@ class ChoiceOrderTest {
     fun photosOutsideTheRootAreNotCounted() {
         val media = node("/s/Media")
         val paths = listOf("/other/Media/a.jpg")
-        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(media), "/s", paths) { false })
+        assertEquals(emptyList<ChoiceOrder.Offer>(), ChoiceOrder.offersFor(listOf(media), paths) { false })
     }
 
     @Test
@@ -138,5 +138,19 @@ class ChoiceOrderTest {
     fun theLineOfAnAnalysedFolderGivesItsPhotos() {
         assertEquals("233 photos", ChoiceOrder.analysedLine(233))
         assertEquals("1 024 photos", ChoiceOrder.analysedLine(1024))
+    }
+
+    @Test
+    fun photosInSubfoldersAreCountedOnceInTheTotalOfTheOfferedRoot() {
+        // 3 photos pending in Media/WhatsApp and 1 directly in Media: the offer must say 4, not more.
+        val media = node("/s/Media", node("/s/Media/WhatsApp"))
+        val paths = listOf(
+            "/s/Media/WhatsApp/a.jpg", "/s/Media/WhatsApp/b.jpg", "/s/Media/WhatsApp/c.jpg",
+            "/s/Media/d.jpg",
+        )
+        assertEquals(
+            listOf(ChoiceOrder.Offer("/s/Media", "Media", 4)),
+            ChoiceOrder.offersFor(listOf(media), paths) { false },
+        )
     }
 }
