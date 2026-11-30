@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.chatlab.ui.BottomTabs
@@ -103,6 +104,17 @@ private fun AppContent() {
     // No photo analysed yet: the search tab is hidden, so the Photos tab is the one shown.
     LaunchedEffect(entries.isEmpty(), progress.running) { if (entries.isEmpty() || progress.running) tab = 1 }
     val libraryLoading = !loaded
+    // The measure of the zone of doubt (journal only): made once the text model is loaded, which a first search does.
+    LaunchedEffect(loaded) {
+        if (!loaded) return@LaunchedEffect
+        while (true) {
+            delay(10_000)
+            if (TextModels.isLoaded()) {
+                withContext(Dispatchers.IO) { runCatching { DoubtMeasure.run(context, LiveLibrary.snapshot()) } }
+                break
+            }
+        }
+    }
 
     BackHandler(enabled = page != Page.TABS) { page = page.parent() }
     BackHandler(enabled = search.sheetOpen) { search.sheetOpen = false }
