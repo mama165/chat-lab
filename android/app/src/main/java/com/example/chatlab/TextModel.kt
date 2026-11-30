@@ -71,6 +71,9 @@ object TextModels {
 
     fun encodeCount(): Int = encodes
 
+    /** Whether the text model is in memory now (its load adds hundreds of megabytes, so the voice measures note it). */
+    fun isLoaded(): Boolean = loaded != null
+
     fun cacheHitCount(): Int = cacheHits
 
     private val recent = object : LinkedHashMap<String, FloatArray>(16, 0.75f, true) {

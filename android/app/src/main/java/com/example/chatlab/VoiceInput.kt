@@ -61,9 +61,12 @@ class OfflineDictation(private val context: Context) {
         try {
             if (model == null) {
                 val before = VoiceJournal.mbNow()
+                val pssBefore = VoiceJournal.nativePssNow()
                 val started = System.currentTimeMillis()
                 model = loadModel()
-                if (model != null) VoiceJournal.modelLoaded(context, System.currentTimeMillis() - started, before, ok = true)
+                if (model != null) {
+                    VoiceJournal.modelLoaded(context, System.currentTimeMillis() - started, before, ok = true, pssBeforeMb = pssBefore)
+                }
             }
             if (model == null) "Le modèle de dictée n'est pas dans chatlab/models." else null
         } catch (error: Exception) {
