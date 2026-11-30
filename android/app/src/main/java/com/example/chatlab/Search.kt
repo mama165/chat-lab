@@ -62,6 +62,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -815,12 +816,13 @@ private fun SearchField(
                 // The suggestion is drawn over the field, after the typed text: that text is transparent here, it only
                 // gives the grey words their place. Only the grey words answer to a tap.
                 if (suggestion != null) {
+                    // BasicText with the same style as the field: the Material Text adds its own letter spacing and line
+                    // height, which put the grey words out of line with the typed ones.
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Text(value, fontSize = 17.sp, color = Color.Transparent, maxLines = 1, softWrap = false)
-                        Text(
+                        BasicText(value, style = TextStyle(fontSize = 17.sp, color = Color.Transparent), maxLines = 1, softWrap = false)
+                        BasicText(
                             suggestion,
-                            fontSize = 17.sp,
-                            color = Palette.Muted.copy(alpha = 0.7f),
+                            style = TextStyle(fontSize = 17.sp, color = Palette.Muted.copy(alpha = 0.7f)),
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Clip,
