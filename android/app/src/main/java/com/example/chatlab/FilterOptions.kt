@@ -78,6 +78,9 @@ data class DateSelection(val from: SimpleDate? = null, val to: SimpleDate? = nul
     fun toRange(dayPart: DayPart = DayPart.ALL): DateRange? =
         from?.let { DateRange(it, to ?: it, dayPart) }
 
+    /** The date filter of this selection: no day chosen (or a day cancelled) means no date filter at all. */
+    fun toFilter(): DateFilter = DateFilter(range = toRange(DayPart.ALL))
+
     companion object {
         fun of(range: DateRange?): DateSelection = DateSelection(range?.from, range?.to)
     }
