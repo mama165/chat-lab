@@ -17,6 +17,16 @@ internal fun rankingPending(
     rankedFor: FloatArray?,
 ): Boolean = !queryBlank && !modelFailed && (vector == null || rankedFor !== vector)
 
+/** How long the result stays empty, with no typing, before « Aucune photo » is said. */
+internal const val EMPTY_MESSAGE_DELAY_MS = 600L
+
+/**
+ * The result is empty right now: nothing is being computed, and the sentence is not blank. It is only said to be empty
+ * once it stays so for a moment: while it is computed, or while a word is still typed, grey tiles stand in its place.
+ */
+internal fun isEmptyNow(loading: Boolean, queryBlank: Boolean, waiting: Waiting, outcomeEmpty: Boolean): Boolean =
+    !loading && !queryBlank && waiting == Waiting.NONE && outcomeEmpty
+
 /** The waiting state shown in place of "Aucune photo": the gauge, or the message after the limit. */
 internal fun waitingFor(pending: Boolean, timedOut: Boolean): Waiting = when {
     !pending -> Waiting.NONE
