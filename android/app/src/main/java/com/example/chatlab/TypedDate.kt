@@ -165,7 +165,7 @@ object TypedDates {
         SimpleDate(year, month, day).takeIf { month in 1..12 && day in 1..SimpleDate.daysIn(year, month) }
 
     /** Lower case, without accents, one character for one character; the typographic apostrophe is kept as a plain one. */
-    private fun fold(text: String): String = buildString {
+    internal fun fold(text: String): String = buildString {
         for (c in text) {
             val base = if (c == '’') '\'' else Normalizer.normalize(c.toString(), Normalizer.Form.NFD).first()
             append(base.lowercaseChar())
