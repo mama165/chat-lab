@@ -9,7 +9,7 @@ class TypedFoldersTest {
     @Test
     fun takenByMeIsTheCameraFolder() {
         val typed = TypedFolders.parse("gaufre pris par moi")
-        assertEquals("Camera", typed.folder)
+        assertEquals(Origin.CAMERA, typed.folder)
         assertEquals("gaufre", typed.rest)
         assertEquals("pris par moi", typed.word)
         assertEquals(7..18, typed.range)
@@ -18,14 +18,14 @@ class TypedFoldersTest {
     @Test
     fun otherWaysToSayCamera() {
         for (words in listOf("mes photos", "avec mon téléphone", "caméra", "Camera", "prises par moi")) {
-            assertEquals(words, "Camera", TypedFolders.parse("gaufre $words").folder)
+            assertEquals(words, Origin.CAMERA, TypedFolders.parse("gaufre $words").folder)
         }
     }
 
     @Test
     fun screenshotsInFrench_andEnglish() {
         for (words in listOf("capture d'écran", "captures d'écran", "capture d’écran", "screenshot", "Screenshots")) {
-            assertEquals(words, "Screenshots", TypedFolders.parse("gaufre $words").folder)
+            assertEquals(words, Origin.SCREENSHOTS, TypedFolders.parse("gaufre $words").folder)
         }
         assertEquals("gaufre", TypedFolders.parse("gaufre capture d'écran").rest)
     }
@@ -40,23 +40,22 @@ class TypedFoldersTest {
 
     @Test
     fun theFolderCountsOnlyWhenTheLibraryHasIt() {
-        assertEquals("Camera", TypedFolders.resolve("Camera", listOf("camera", "Download")).let { "Camera" })
-        assertEquals("camera", TypedFolders.resolve("Camera", listOf("camera", "Download")))
-        assertNull(TypedFolders.resolve("Screenshots", listOf("Camera")))
-        // In the query, a folder the library lacks is not read: its words stay in the text.
-        val without = TypedQuery.parse("gaufre pris par moi", When(0L), listOf("Download"))
+        assertEquals(Origin.CAMERA, TypedFolders.resolve(Origin.CAMERA, setOf(Origin.CAMERA, Origin.ANY)))
+        assertNull(TypedFolders.resolve(Origin.SCREENSHOTS, setOf(Origin.CAMERA)))
+        // In the query, an origin the library lacks is not read: its words stay in the text.
+        val without = TypedQuery.parse("gaufre pris par moi", When(0L), setOf(Origin.ANY))
         assertNull(without.folder)
         assertEquals("gaufre pris par moi", without.rest)
-        val with = TypedQuery.parse("gaufre pris par moi", When(0L), listOf("camera"))
-        assertEquals("camera", with.folder)
+        val with = TypedQuery.parse("gaufre pris par moi", When(0L), setOf(Origin.CAMERA))
+        assertEquals(Origin.CAMERA, with.folder)
         assertEquals("gaufre", with.rest)
     }
 
     @Test
     fun theFolderTypedReplacesTheOneChosen() {
-        val filters = Filters(folders = setOf("Download"))
-        assertEquals(emptySet<String>(), filters.replacedByTypedFolder("Camera").folders)
-        assertEquals(setOf("Camera"), filters.withTypedFolder("Camera").folders)
+        val filters = Filters(origin = Origin.SCREENSHOTS)
+        assertEquals(Origin.ANY, filters.replacedByTypedFolder(Origin.CAMERA).origin)
+        assertEquals(Origin.CAMERA, filters.withTypedFolder(Origin.CAMERA).origin)
         assertEquals(filters, filters.withTypedFolder(null))
     }
 
@@ -69,9 +68,9 @@ class TypedFoldersTest {
 
     @Test
     fun theFoldersHaveNamesAndIcons() {
+        assertEquals("📷 Caméra", FolderNames.chipLabel(Origin.CAMERA))
+        assertEquals("🖼 Captures d'écran", FolderNames.chipLabel(Origin.SCREENSHOTS))
         assertEquals("📷 Caméra", FolderNames.chipLabel("Camera"))
-        assertEquals("🖼 Captures d'écran", FolderNames.chipLabel("screenshots"))
         assertEquals("📁 Download", FolderNames.chipLabel("Download"))
-        assertTrue(FolderNames.isCamera("CAMERA"))
     }
 }

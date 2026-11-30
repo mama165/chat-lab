@@ -136,6 +136,8 @@ data class Filters(
     /** Image or PDF, as in the Type filter of the search sheet. */
     val kind: FileKind = FileKind.ANY,
     val resemblance: Resemblance = Resemblance.NORMAL,
+    /** The camera, or the screenshots: read from the address of the photos, whatever folder was analysed (see [Origin]). */
+    val origin: Origin = Origin.ANY,
 ) {
     /** Number of active filters: one per category that is no longer on its starting value. */
     val activeCount: Int
@@ -153,6 +155,7 @@ data class Filters(
         if (place != Place.ALL) add(FilterChip("${placeIcon(place)} ${placeLabel(place)}", copy(place = Place.ALL), SheetCategory.PLACE))
         if (people != People.ANY) add(FilterChip("$PEOPLE_ICON ${people.label}", copy(people = People.ANY), SheetCategory.PEOPLE))
         if (closeUp) add(FilterChip("$CLOSE_UP_ICON Gros plan", copy(closeUp = false)))
+        if (origin != Origin.ANY) add(FilterChip(FolderNames.chipLabel(origin), copy(origin = Origin.ANY)))
         if (folders.isNotEmpty()) add(FilterChip(folders.sorted().joinToString(", ") { FolderNames.chipLabel(it) }, copy(folders = emptySet())))
         if (types.isNotEmpty()) {
             add(FilterChip("$TYPE_ICON ${types.map { FileSniffer.label(it) }.sorted().joinToString(", ")}", copy(types = emptySet())))
@@ -185,6 +188,7 @@ data class Filters(
             matchesPeople(entry.faces) &&
             (!closeUp || entry.closeUp) &&
             (folders.isEmpty() || entry.folder in folders) &&
+            (origin == Origin.ANY || Origin.of(entry) == origin) &&
             (types.isEmpty() || entry.mime in types) &&
             kind.matches(entry.mime)
 
