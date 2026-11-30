@@ -18,6 +18,8 @@ class VoiceSession(
     /** The text model's calls begun so far, and whether it is in memory: its load and first call weigh hundreds of MB. */
     private val encodes: () -> Int = { 0 },
     private val textModelLoaded: () -> Boolean = { false },
+    /** The text of the box when the listening began: what was there before is not the dictation's. */
+    val textBefore: String = "",
 ) {
     private val startedAt = now()
     private val nativeAtStart = nativeMb()
@@ -34,6 +36,8 @@ class VoiceSession(
     private val encodesAtStart = encodes()
     private val textLoadedAtStart = textModelLoaded()
     private var lastText = ""
+    private val applied = mutableListOf<Pair<String, String>>()
+    private var closed = false
     private val quiet = mutableListOf<Long>()
     private val allNative = mutableListOf<Long>()
     private val timeline = mutableListOf<Triple<Long, Long, Int>>()
@@ -68,11 +72,23 @@ class VoiceSession(
         sample()
     }
 
-    fun phrase(text: String) {
+    /** A phrase was added to the box. [used] are the words the book of corrections changed in it (heard, written). */
+    fun phrase(text: String, used: List<Pair<String, String>> = emptyList()) {
         if (phrases.isEmpty()) firstWordAt = now()
         phrases += text
+        applied += used
         sample()
     }
+
+    /** What the dictation wrote in the box, in order. */
+    val written: String get() = phrases.joinToString(" ")
+
+    /** The corrections of the book that were used during this dictation: (heard, written). */
+    val appliedCorrections: List<Pair<String, String>> get() = applied.toList()
+
+    /** True the first time, false afterwards: a dictation is closed (learned from, written to the journal) once. */
+    @Synchronized
+    fun markClosed(): Boolean = if (closed) false else { closed = true; true }
 
     /** The listening is over: [reason] is "stop", "idle", "error", "leave" or "end"; [text] is the box at that moment. */
     fun end(reason: String, text: String) {
@@ -164,8 +180,9 @@ object VoiceJournal {
         return info.totalPss / 1024L
     }
 
-    fun newSession(): VoiceSession =
-        VoiceSession(::mb, ::processMb, encodes = TextModels::encodeStartCount, textModelLoaded = TextModels::isLoaded)
+    fun newSession(textBefore: String = ""): VoiceSession = VoiceSession(
+        ::mb, ::processMb, encodes = TextModels::encodeStartCount, textModelLoaded = TextModels::isLoaded, textBefore = textBefore,
+    )
 
     private fun nativePssMb(): Long {
         val info = android.os.Debug.MemoryInfo()
@@ -199,12 +216,27 @@ object VoiceJournal {
     fun mbNow(): Long = mb()
 
     /** The search the dictation led to: the final text, the photos found, and the signs of the relevance. */
-    fun writeResult(context: Context, session: VoiceSession, query: String, note: String = "") {
+    fun writeResult(
+        context: Context,
+        session: VoiceSession,
+        query: String,
+        note: String = "",
+        learning: VoiceLearning.Result? = null,
+        bookSize: Int = -1,
+    ) {
         Diagnostics.event(
             context,
             "voiceResult",
             JSONObject()
                 .put("query", query)
+                // What became of the words: kept, removed, added by hand, replaced by a word that looks alike.
+                .put("typed", org.json.JSONArray(learning?.diff?.typed.orEmpty()))
+                .put("removed", org.json.JSONArray(learning?.diff?.removed.orEmpty()))
+                .put("replaced", org.json.JSONArray(learning?.diff?.replaced.orEmpty().map { "${it.first} → ${it.second}" }))
+                .put("learned", org.json.JSONArray(learning?.learned.orEmpty().map { "${it.first} → ${it.second}" }))
+                .put("forgotten", org.json.JSONArray(learning?.forgotten.orEmpty()))
+                .put("appliedByBook", org.json.JSONArray(session.appliedCorrections.map { "${it.first} → ${it.second}" }))
+                .put("bookSize", bookSize)
                 .put("lastDictatedText", session.lastQuery)
                 .put("note", note)
                 .put("found", session.summary().getInt("found"))

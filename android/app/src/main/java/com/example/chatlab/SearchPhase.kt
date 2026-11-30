@@ -20,6 +20,12 @@ internal fun rankingPending(
 /** How long the result stays empty, with no typing, before « Aucune photo » is said. */
 internal const val EMPTY_MESSAGE_DELAY_MS = 600L
 
+/** How long the note about a word changed by the book of corrections stays under the field. */
+internal const val CORRECTION_NOTE_MS = 4000L
+
+/** How long a dictation stays open after it ends, to learn from what the person changes by hand in the box. */
+internal const val VOICE_FOLLOW_MS = 90_000L
+
 /**
  * The result is empty right now: nothing is being computed, and the sentence is not blank. It is only said to be empty
  * once it stays so for a moment: while it is computed, or while a word is still typed, grey tiles stand in its place.
