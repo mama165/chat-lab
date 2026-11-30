@@ -207,13 +207,13 @@ class OfflineDictation(private val context: Context) {
 }
 
 /**
- * When the listening is cut. Any gesture counts as activity: the voice, but also a correction with the keyboard. Until
- * a first word is heard, 5 seconds without activity cut it; once words have been heard, the microphone stays open for
- * much longer (a microphone is never left open for good), and the person can go on correcting by hand.
+ * When the listening is cut. Any gesture counts as activity: the voice, but also a correction with the keyboard. Five
+ * seconds without anything said or typed cut it, whether or not a word was heard before: each word or letter starts the
+ * count again.
  */
 object ListeningIdle {
     const val FIRST_WORD_MS = 5000L
-    const val AFTER_WORD_MS = 30_000L
+    const val AFTER_WORD_MS = 5000L
 
     /** How long a message about the cut stays under the field. */
     const val NOTE_MS = 3000L
