@@ -103,7 +103,7 @@ data class DateFilter(val preset: DatePreset = DatePreset.ALL, val range: DateRa
  */
 enum class Resemblance(val label: String, val floor: Float, val margin: Float) {
     CLOSE("Proche", 0.13f, 0.02f),
-    NORMAL("Normale", 0.10f, 0.03f),
+    NORMAL("Normale", 0.09f, 0.035f),
     WIDE("Large", 0.07f, 0.04f),
 }
 
