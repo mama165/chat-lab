@@ -665,7 +665,7 @@ private fun SearchField(
             Box(modifier = Modifier.weight(1f)) {
                 if (value.isEmpty()) {
                     Text(
-                        "Un mot, ou ce que montre la photo",
+                        "Parle ou écris… 🎙️",
                         fontSize = 17.sp,
                         color = Palette.Muted,
                         maxLines = 1,
