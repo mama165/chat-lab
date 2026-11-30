@@ -43,6 +43,12 @@ import java.io.File
  * The folders still to analyse, as the offers of view 1.1.6.2 show them: the highest folders with photos
  * to analyse, the most photos first. Read from the storage and the library, on a background thread.
  */
+/**
+ * The offers to show before the search has run again: none when the last search found nothing to analyse, so that the
+ * end screen comes at once; null (the loading gauge) when nothing is known yet.
+ */
+internal fun initialOffers(lastCount: Int?): List<ChoiceOrder.Offer>? = if (lastCount == 0) emptyList() else null
+
 internal suspend fun loadOffers(context: Context): List<ChoiceOrder.Offer> = withContext(Dispatchers.IO) {
     val storage = Environment.getExternalStorageDirectory().absolutePath
     val roots = StorageTree.build(File(storage))

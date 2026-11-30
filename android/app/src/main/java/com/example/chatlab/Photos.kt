@@ -407,14 +407,16 @@ internal fun Idle(
     var choosing by remember { mutableStateOf(false) }
     // The folders still to analyse are looked for as soon as the analysis is finished: when there is none, the end
     // screen is shown at once, and the person is not asked to add a folder that does not exist.
-    var ready by remember { mutableStateOf<List<ChoiceOrder.Offer>?>(null) }
+    // Known from the last search: when it found nothing, the end screen is shown at once (no waiting gauge).
+    var ready by remember { mutableStateOf(initialOffers(Diagnostics.lastOffersCount(appContext))) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(finished) {
         if (finished) {
-            ready = null
             failed = false
             try {
-                ready = loadOffers(appContext)
+                val found = loadOffers(appContext)
+                ready = found
+                Diagnostics.saveOffersCount(appContext, found.size)
             } catch (e: Exception) {
                 failed = true
             }
