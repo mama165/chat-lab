@@ -3,7 +3,8 @@ package com.example.chatlab
 import java.text.Normalizer
 
 /** A date written in the search box, and the rest of the text once that date is taken out. */
-data class TypedDate(val range: DateRange?, val rest: String)
+/** The dates read, the rest of the text, and the first date word as typed ("hier", "avant-hier"), if any. */
+data class TypedDate(val range: DateRange?, val rest: String, val word: String? = null)
 
 /**
  * Reads the dates typed in the search box: "hier", "avant-hier", "aujourd'hui", "ce matin", "hier soir",
@@ -52,11 +53,15 @@ object TypedDates {
         val folded = fold(text)
         val consumed = BooleanArray(text.length)
         var range: DateRange? = null
+        var word: String? = null
 
         fun claim(match: MatchResult, found: DateRange?) {
             if (found == null || match.range.any { consumed[it] }) return
             match.range.forEach { consumed[it] = true }
-            if (range == null) range = found
+            if (range == null) {
+                range = found
+                word = text.substring(match.range.first, match.range.last + 1)
+            }
         }
 
         for (match in THIS.findAll(folded)) {
@@ -93,7 +98,7 @@ object TypedDates {
         val rest = buildString {
             text.forEachIndexed { index, c -> if (!consumed[index]) append(c) }
         }.replace(Regex("\\s+"), " ").trim()
-        return TypedDate(range, rest)
+        return TypedDate(range, rest, word)
     }
 
     /** "avant le 20 novembre": every day up to the day before. "après le 20 novembre": from the day after. */

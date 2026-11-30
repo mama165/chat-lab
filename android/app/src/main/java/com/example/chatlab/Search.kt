@@ -362,7 +362,11 @@ fun SearchScreen(
             Spacer(Modifier.height(18.dp))
         }
         // A date typed in the search box is shown as a filter too; its cross takes the words of the date out of the search.
-        val typedLabel = searchTyped.range?.let { "Date · " + Dates.filterRangeLabel(it.from, it.to, time.today) }
+        // The calendar icon, the date, then the word typed in brackets when it is a word ("hier"), not a date written out.
+        val typedLabel = searchTyped.range?.let {
+            val word = searchTyped.word?.takeIf { w -> w.none { c -> c.isDigit() } }
+            "📅 " + Dates.filterRangeLabel(it.from, it.to, time.today) + (word?.let { w -> " ($w)" } ?: "")
+        }
         if (chips.isNotEmpty() || typedLabel != null) {
             Text("Filtres", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
             Spacer(Modifier.height(8.dp))
