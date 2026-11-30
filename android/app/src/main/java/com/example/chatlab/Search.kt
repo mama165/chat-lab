@@ -873,20 +873,26 @@ fun SearchScreen(
                                 onGone = onPhotoGone,
                             )
                         }
-                        is ResultItem.More -> Text(
-                            item.text,
-                            fontSize = 14.sp,
-                            color = Palette.Accent,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
+                        is ResultItem.Controls -> Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            item.more?.let { text ->
+                                ControlPill(text) {
                                     state.newFrom = outcome.extra.size
                                     state.shownExtra = SearchResults.nextShown(outcome)
                                 }
-                                .padding(vertical = 12.dp),
-                        )
+                            }
+                            // « Voir moins » folds every less close photo and goes back to the first photos.
+                            if (item.fold) {
+                                ControlPill("－  Voir moins") {
+                                    state.shownExtra = 0
+                                    state.newFrom = -1
+                                    scope.launch { gridState.animateScrollToItem(0) }
+                                }
+                            }
+                        }
                         is ResultItem.End -> Column(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1637,4 +1643,22 @@ private fun OnlyMyPhotosBubble(removed: Int, screenshots: Boolean, onTap: () -> 
             )
         }
     }
+}
+
+/** A pill under the photos: light blue, a soft shadow, like the pills of the filters. */
+@Composable
+private fun ControlPill(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = Palette.Accent,
+        maxLines = 1,
+        modifier = Modifier
+            .shadow(2.dp, RoundedCornerShape(20.dp), ambientColor = Palette.Accent, spotColor = Palette.Accent)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Palette.Soft)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 11.dp),
+    )
 }
