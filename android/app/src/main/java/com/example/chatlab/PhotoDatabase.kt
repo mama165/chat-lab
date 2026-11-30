@@ -86,6 +86,11 @@ class PhotoDatabase(context: Context) : SQLiteOpenHelper(context, "photos.db", n
         }
     }
 
+    /** Forgets a photo: its row is deleted. Its vector stays in the file, unused. */
+    fun delete(address: String) {
+        writableDatabase.delete("photo", "address = ?", arrayOf(address))
+    }
+
     /** The row of every known photo, by address. */
     fun rowsByAddress(): Map<String, Long> {
         val rows = HashMap<String, Long>()

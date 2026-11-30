@@ -31,6 +31,12 @@ object LiveLibrary {
         version.value = version.value + 1
     }
 
+    /** Takes a photo out, once it is known to be gone from the phone. */
+    @Synchronized
+    fun remove(id: String) {
+        if (entries.remove(id) != null) version.value = version.value + 1
+    }
+
     @Synchronized
     fun snapshot(): List<LibraryEntry> = ArrayList(entries.values)
 }

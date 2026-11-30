@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.chatlab.ui.BottomTabs
 import com.example.chatlab.ui.Palette
@@ -95,6 +96,7 @@ private fun AppContent() {
     val library by produceState<List<LibraryEntry>?>(initialValue = null, dataVersion) {
         value = withContext(Dispatchers.IO) { libraryCache.get(dataVersion).also { LiveLibrary.replaceAll(it) } }
     }
+    val goneScope = androidx.compose.runtime.rememberCoroutineScope()
     val liveVersion by LiveLibrary.changes.collectAsState()
     val loaded = library != null
     val entries = remember(loaded, liveVersion) { if (loaded) LiveLibrary.snapshot() else emptyList() }
@@ -157,6 +159,10 @@ private fun AppContent() {
                         onSettings = { page = Page.SETTINGS },
                         onFilters = { search.openSheet() },
                         onTop = searchOnTop,
+                        // A photo that is not on the phone any more (found out when it is shown) leaves the library.
+                        onPhotoGone = { entry ->
+                            goneScope.launch(Dispatchers.IO) { GonePhotos.forgetIfGone(context, entry, LiveLibrary.snapshot()) }
+                        },
                         modifier = Modifier.fillMaxSize().zIndex(if (searchOnTop) 2f else 0f),
                     )
                     // Absorbs the touches that the top tab does not use, so they never reach the hidden one.
