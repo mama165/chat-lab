@@ -36,8 +36,8 @@ class FileKindAndDateTest {
 
     @Test
     fun typeChipAndKindFilterInTheSearch() {
-        assertEquals("Type · Image", Filters(kind = FileKind.IMAGE).chips().single().label)
-        assertEquals("Type · PDF", Filters(kind = FileKind.PDF).chips().single().label)
+        assertEquals("📄 Type · Image", Filters(kind = FileKind.IMAGE).chips().single().label)
+        assertEquals("📄 Type · PDF", Filters(kind = FileKind.PDF).chips().single().label)
         assertTrue(Filters(kind = FileKind.ANY).isDefault)
     }
 
