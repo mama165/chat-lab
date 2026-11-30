@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -528,12 +529,14 @@ private fun Recents(recents: List<String>, onPick: (String) -> Unit, onRemove: (
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    // A long name ends with three dots, and the cross stays in place on the same line.
                     Text(
                         recent,
                         fontSize = 14.sp,
                         color = Palette.Ink,
                         maxLines = 1,
-                        modifier = Modifier.clickable { onPick(recent) },
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 220.dp).clickable { onPick(recent) },
                     )
                     Text(
                         "✕",
