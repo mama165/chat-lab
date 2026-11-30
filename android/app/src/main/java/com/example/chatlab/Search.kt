@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -273,6 +274,12 @@ fun SearchScreen(
             keyboardNote = false
         }
     }
+    // The results fade while words are being heard, until the phrase is finished and the new ones come.
+    val resultsAlpha by animateFloatAsState(
+        targetValue = if (listening && heard.isNotEmpty()) 0.35f else 1f,
+        animationSpec = tween(200),
+        label = "resultsAlpha",
+    )
     val dictationMessage = when {
         preparing -> "Chargement de la dictée…"
         listening && keyboardNote -> "⌨️ Tu corriges au clavier, l'écoute continue"
@@ -541,7 +548,7 @@ fun SearchScreen(
                 "Ouvre l'onglet Photos pour lancer l'analyse.",
             )
             query.isBlank() -> Spacer(Modifier.weight(1f))
-            waiting == Waiting.RANKING -> Searching()
+            waiting == Waiting.RANKING -> Searching(state.perRow)
             waiting == Waiting.TIMED_OUT -> Message("Recherche trop longue, essaie encore.", "Ajoute un mot, ou relance la recherche dans un instant.")
             outcome.isEmpty && chips.isNotEmpty() -> Message(
                 "Aucune photo ne correspond à « $query ».",
@@ -555,7 +562,7 @@ fun SearchScreen(
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(state.perRow),
                 state = gridState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).alpha(resultsAlpha),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -665,11 +672,15 @@ private fun SearchField(
             }
             MicButton(listening = listening, onClick = onMic)
         }
-        Text(
-            message ?: "Par exemple « facture », « wifi » ou « une plage ».",
-            fontSize = 13.sp,
-            color = Palette.Muted,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (listening) ListeningDot()
+            Text(
+                message ?: "Par exemple « facture », « wifi » ou « une plage ».",
+                fontSize = 13.sp,
+                fontWeight = if (listening) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (listening) Palette.Accent else Palette.Muted,
+            )
+        }
     }
 }
 
@@ -724,16 +735,26 @@ private fun Loading(text: String) {
     }
 }
 
-/** While the photos are ranked: the gauge turns, in place of the results. */
+/** While the photos are ranked: grey tiles stand where the photos will be. */
 @Composable
-private fun Searching() {
+private fun Searching(perRow: Int) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Recherche en cours" },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GaugeRing(fraction = null, size = 40.dp)
-        Text("Recherche en cours…", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(perRow) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFFF1F3F7)),
+                    )
+                }
+            }
+        }
     }
 }
 
