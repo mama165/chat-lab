@@ -49,7 +49,7 @@ class FiltersTest {
         assertEquals(
             listOf(
                 "📅 24 dernières heures", "🏠 Intérieur", "👥 Aucune", "🔍 Gros plan",
-                "📁 Camera, Screenshots", "📄 JPG, PNG", "🎯 Ressemblance proche",
+                "📷 Caméra, 🖼 Captures d'écran", "📄 JPG, PNG", "🎯 Ressemblance proche",
             ),
             filters.chips(TIME).map { it.label },
         )

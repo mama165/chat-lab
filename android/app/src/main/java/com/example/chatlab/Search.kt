@@ -23,6 +23,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -500,8 +504,11 @@ fun SearchScreen(
         searchQuery = query
     }
     val searchKey = searchQuery.trim().lowercase()
-    val searchTyped = remember(searchQuery, time) { TypedQuery.parse(searchQuery, time) }
+    // The folders of the library: « pris par moi » and « capture d'écran » count only if the library has the folder.
+    val folderNames = remember(entries) { FilterOptions.folders(entries).map { it.name } }
+    val searchTyped = remember(searchQuery, time, folderNames) { TypedQuery.parse(searchQuery, time, folderNames) }
     val searchFilters = resultFilters.withTypedDate(searchTyped.range).withTypedPeople(searchTyped.people)
+        .withTypedFolder(searchTyped.folder)
     // A date typed replaces the date chosen before, for good: removing the words later restores no date.
     LaunchedEffect(searchTyped.range) {
         if (searchTyped.range != null) state.filters = state.filters.replacedByTyped(searchTyped.range)
@@ -516,6 +523,14 @@ fun SearchScreen(
     }
     LaunchedEffect(state.filters.people) {
         state.query = queryAfterSheetPeople(state.query, state.filters.people != People.ANY)
+    }
+    // And for the folder: typed, it replaces the ones chosen before; chosen (in the sheet, or by the bubble), it replaces
+    // the words typed.
+    LaunchedEffect(searchTyped.folder) {
+        if (searchTyped.folder != null) state.filters = state.filters.replacedByTypedFolder(searchTyped.folder)
+    }
+    LaunchedEffect(state.filters.folders) {
+        state.query = queryAfterSheetFolder(state.query, state.filters.folders.isNotEmpty())
     }
     val outcome by produceState(state.lastOutcome, entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time) {
         value = withContext(Dispatchers.Default) {
@@ -572,6 +587,7 @@ fun SearchScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Palette.Page)
+            .drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0xFFF3F6FC), Color.White), endY = 260.dp.toPx())) }
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(16.dp))
@@ -580,13 +596,18 @@ fun SearchScreen(
             onSettings = onSettings,
             onFilters = onFilters,
             // A date typed in the search box counts as a filter, in place of the date of the sheet.
-            filtersCount = state.filters.withTypedDate(searchTyped.range).withTypedPeople(searchTyped.people).activeCount,
+            filtersCount = state.filters.withTypedDate(searchTyped.range).withTypedPeople(searchTyped.people)
+                .withTypedFolder(searchTyped.folder).activeCount,
             subtitle = null,
+            playful = true,
         )
         Spacer(Modifier.height(12.dp))
         SearchField(
             value = query,
             onChange = { state.query = it },
+            lit = TypedFolders.parse(query).let { found ->
+                if (TypedFolders.resolve(found.folder, folderNames) != null) found.range else null
+            },
             onSearch = {
                 focus.clearFocus()
                 if (!outcome.isEmpty) recents = RecentStore.add(context, query)
@@ -622,6 +643,44 @@ fun SearchScreen(
                 }
             },
         )
+        // « Seulement mes photos »: offered when the results mix the camera with other folders.
+        val cameraName = remember(folderNames) { folderNames.firstOrNull { FolderNames.isCamera(it) } }
+        val others = outcome.close.filter { !FolderNames.isCamera(it.entry.folder) }
+        val onlyScreens = others.isNotEmpty() && others.all { FolderNames.isScreenshots(it.entry.folder) }
+        val bubbleWanted = cameraName != null && !listening && !loading && waiting == Waiting.NONE && query.isNotBlank() &&
+            state.filters.folders.isEmpty() && searchTyped.folder == null && others.isNotEmpty()
+        var bubbleShown by remember { mutableStateOf(false) }
+        // After a short pause of the typing the bubble pops in; it goes by itself after a few seconds, once per search.
+        LaunchedEffect(queryKey, bubbleWanted, others.size) {
+            bubbleShown = false
+            if (bubbleWanted) {
+                delay(BUBBLE_DELAY_MS)
+                bubbleShown = true
+                delay(BUBBLE_SHOWN_MS)
+                bubbleShown = false
+            }
+        }
+        AnimatedVisibility(
+            visible = bubbleShown && bubbleWanted,
+            enter = fadeIn() + scaleIn(
+                animationSpec = androidx.compose.animation.core.spring(
+                    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                    stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
+                ),
+                initialScale = 0.4f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.1f, 0f),
+            ),
+            exit = fadeOut() + scaleOut(targetScale = 0.6f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.1f, 0f)),
+        ) {
+            OnlyMyPhotosBubble(
+                removed = others.size,
+                screenshots = onlyScreens,
+                onTap = {
+                    bubbleShown = false
+                    if (cameraName != null) state.filters = state.filters.copy(folders = setOf(cameraName))
+                },
+            )
+        }
         Spacer(Modifier.height(10.dp))
 
         // Recent searches, then the filters applied (on lines, never scrolled), then the results.
@@ -642,7 +701,9 @@ fun SearchScreen(
         }
         // The people typed are shown too: a tap makes them a filter of the sheet and opens it on the people.
         val typedPeopleLabel = searchTyped.people?.let { "$PEOPLE_ICON ${it.label}" }
-        if (chips.isNotEmpty() || typedLabel != null || typedPeopleLabel != null) {
+        // The folder named in the box ("pris par moi") is shown as a filter too, with the name the app gives it.
+        val typedFolderLabel = searchTyped.folder?.let { FolderNames.chipLabel(it) }
+        if (chips.isNotEmpty() || typedLabel != null || typedPeopleLabel != null || typedFolderLabel != null) {
             Text("Filtres", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
             Spacer(Modifier.height(8.dp))
             if (typedLabel != null) {
@@ -661,6 +722,14 @@ fun SearchScreen(
                         state.openSheet(SheetCategory.PEOPLE)
                     },
                     onRemove = { state.query = TypedPeoples.parse(state.query).rest },
+                )
+                if (chips.isNotEmpty() || typedFolderLabel != null) Spacer(Modifier.height(8.dp))
+            }
+            if (typedFolderLabel != null) {
+                TypedDatePill(
+                    typedFolderLabel,
+                    onOpen = {},
+                    onRemove = { state.query = TypedFolders.parse(state.query).rest },
                 )
                 if (chips.isNotEmpty()) Spacer(Modifier.height(8.dp))
             }
@@ -775,20 +844,23 @@ private fun SearchField(
     messageAction: Pair<String, () -> Unit>? = null,
     suggestion: String? = null,
     onAccept: (String) -> Unit = {},
+    /** The range of the words the app has understood as a filter ("pris par moi"): they are lit in blue. */
+    lit: IntRange? = null,
     onMic: () -> Unit,
     onStop: () -> Unit,
 ) {
-    // As in the design: a bare field with a navy underline, and a helper line under it.
+    // A rounded white field with a navy outline and a soft shadow, the microphone inside it, and a helper line under it.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .drawBehind {
-                    val line = 1.5.dp.toPx()
-                    drawLine(Palette.Accent, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = line)
-                }
-                // A fixed height: the "✕" that appears while typing must not move the underline.
-                .height(48.dp),
+                .shadow(8.dp, RoundedCornerShape(27.dp), ambientColor = Palette.Accent, spotColor = Palette.Accent)
+                .clip(RoundedCornerShape(27.dp))
+                .background(Color.White)
+                .border(1.5.dp, Palette.Accent, RoundedCornerShape(27.dp))
+                // A fixed height: the "✕" that appears while typing must not move the field.
+                .height(54.dp)
+                .padding(start = 18.dp, end = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -811,6 +883,7 @@ private fun SearchField(
                     cursorBrush = SolidColor(Palette.Accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                    visualTransformation = remember(lit) { LitWords(lit) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // The suggestion is drawn over the field, after the typed text: that text is transparent here, it only
@@ -956,7 +1029,7 @@ private fun Searching(perRow: Int) {
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(Palette.Line.copy(alpha = alpha)),
                     )
                 }
@@ -1048,8 +1121,10 @@ private fun ResultTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(14.dp)),
+                .clip(RoundedCornerShape(16.dp)),
         )
+        // Where the photo comes from: a camera, or a screen for the screenshots.
+        FolderBadge(entry.folder, Modifier.align(Alignment.BottomStart).padding(8.dp))
         if (infoShown) {
             ResultInfo(
                 entry = entry,
@@ -1397,18 +1472,18 @@ private fun GridIcon(count: Int, color: Color) {
 private fun TypedDatePill(label: String, onOpen: () -> Unit, onRemove: () -> Unit) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
-            .border(1.dp, Palette.Line, RoundedCornerShape(18.dp))
-            .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .shadow(2.dp, RoundedCornerShape(20.dp), ambientColor = Palette.Accent, spotColor = Palette.Accent)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Palette.Soft)
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // A tap on the label opens the calendar on the date typed; only the cross removes it.
         Text(
             label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
             color = Palette.Accent,
             maxLines = 1,
             modifier = Modifier.clickable(onClick = onOpen),
@@ -1422,5 +1497,72 @@ private fun TypedDatePill(label: String, onOpen: () -> Unit, onRemove: () -> Uni
                 .clickable(onClick = onRemove)
                 .padding(horizontal = 6.dp, vertical = 4.dp),
         )
+    }
+}
+
+/** The words the app has understood as a filter, lit in blue in the search box: they stay written, but show they count. */
+private class LitWords(private val range: IntRange?) : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val styled = androidx.compose.ui.text.buildAnnotatedString {
+            append(text.text)
+            if (range != null && range.first >= 0 && range.last < text.text.length) {
+                addStyle(
+                    androidx.compose.ui.text.SpanStyle(color = Palette.Accent, background = Palette.Soft),
+                    range.first,
+                    range.last + 1,
+                )
+            }
+        }
+        return androidx.compose.ui.text.input.TransformedText(styled, androidx.compose.ui.text.input.OffsetMapping.Identity)
+    }
+}
+
+/** How long after the typing stops the bubble appears, and how long it stays. */
+private const val BUBBLE_DELAY_MS = 1000L
+private const val BUBBLE_SHOWN_MS = 7000L
+
+/**
+ * « Seulement mes photos »: a bubble under the field that pops in with a bounce when the results mix the camera with other
+ * folders. One tap keeps the camera only. It says how many photos leave, and a small pointer joins it to the field.
+ */
+@Composable
+private fun OnlyMyPhotosBubble(removed: Int, screenshots: Boolean, onTap: () -> Unit) {
+    // The camera wiggles once as the bubble arrives.
+    val wiggle = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(250)
+        for (angle in listOf(-16f, 14f, -8f, 0f)) wiggle.animateTo(angle, tween(110))
+    }
+    Column(modifier = Modifier.padding(start = 14.dp, top = 6.dp)) {
+        // The pointer: a small triangle, white inside and outlined in navy, that touches the field.
+        Canvas(modifier = Modifier.padding(start = 16.dp).size(width = 14.dp, height = 7.dp).offset(y = 1.dp)) {
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, size.height)
+                lineTo(size.width / 2, 0f)
+                lineTo(size.width, size.height)
+            }
+            drawPath(path, Color.White)
+            drawPath(path, Palette.Accent, style = Stroke(1.5.dp.toPx()))
+        }
+        Row(
+            modifier = Modifier
+                .shadow(6.dp, RoundedCornerShape(22.dp), ambientColor = Palette.Accent, spotColor = Palette.Accent)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color.White)
+                .border(1.5.dp, Palette.Accent, RoundedCornerShape(22.dp))
+                .clickable(onClick = onTap)
+                .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                .semantics { contentDescription = "Garder seulement mes photos" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Canvas(modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = wiggle.value }) { drawCamera(Palette.Accent) }
+            Text("Seulement mes photos", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent)
+            Text(
+                "· −$removed ${if (screenshots) (if (removed > 1) "captures" else "capture") else (if (removed > 1) "autres" else "autre")}",
+                fontSize = 14.sp,
+                color = Palette.Muted,
+            )
+        }
     }
 }
