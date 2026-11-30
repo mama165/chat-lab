@@ -201,7 +201,7 @@ fun BoxScope.FilterSheet(
 @Composable
 private fun SheetCalendar(state: SearchUiState, entries: List<LibraryEntry>, onBack: () -> Unit) {
     val time = remember { When(System.currentTimeMillis()) }
-    val initial = state.filters.date.range
+    val initial = state.sheetRange ?: state.filters.date.range
     var selection by remember { mutableStateOf(DateSelection.of(initial)) }
     var month by remember { mutableStateOf((initial?.from ?: time.today).let { it.year to it.month }) }
     val photoDays = remember(entries) { FilterOptions.photoDays(entries, time.zone) }
