@@ -192,11 +192,13 @@ class SearchResultsTest {
 
     @Test
     fun resemblanceSetsTheStartingPoint() {
-        val photos = (1..3).map { entry("p$it") }
-        val scores = listOf(0.12f, 0.10f, 0.09f)
+        val photos = (1..4).map { entry("p$it") }
+        val scores = listOf(0.17f, 0.145f, 0.132f, 0.09f)
         val r = ranked(photos, scores)
+        // The level sets the floor and how far below the best photo a photo may be: the fourth is below every bar.
         assertEquals(1, compute(photos, ranked = r, filters = Filters(resemblance = Resemblance.CLOSE)).close.size)
-        assertEquals(3, compute(photos, ranked = r, filters = Filters(resemblance = Resemblance.NORMAL)).close.size)
+        assertEquals(2, compute(photos, ranked = r, filters = Filters(resemblance = Resemblance.NORMAL)).close.size)
+        assertEquals(3, compute(photos, ranked = r, filters = Filters(resemblance = Resemblance.WIDE)).close.size)
     }
 
     @Test

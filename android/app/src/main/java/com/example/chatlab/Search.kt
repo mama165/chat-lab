@@ -469,6 +469,18 @@ fun SearchScreen(
                     .put("photos", fresh.size)
                     .put("found", scored.size)
                     .put("incremental", sameQuery)
+                    // The scores at the top of the ranking, and how many photos each bar lets through: what the
+                    // threshold of the results is tuned with.
+                    .put("best", scored.firstOrNull()?.score?.let { "%.3f".format(it) } ?: "")
+                    .put("top", org.json.JSONArray(scored.take(12).map { "%.3f".format(it.score ?: 0f) }))
+                    .put(
+                        "aboveFloor",
+                        JSONObject().also { counts ->
+                            Resemblance.entries.forEach { level ->
+                                counts.put(level.name, Library.aboveThreshold(scored, level.floor, level.margin).size)
+                            }
+                        },
+                    )
                     // Memory at each search: the native part (models) and the Java part (the library).
                     .put("nativeMb", android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024))
                     .put("javaMb", (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024))

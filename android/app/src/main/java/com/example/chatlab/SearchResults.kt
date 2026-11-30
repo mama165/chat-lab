@@ -78,7 +78,11 @@ object SearchResults {
         // A file name typed again finds its photos first, whatever the description says.
         val named = nameMatches(kept, query)
         val namedKeys = named.map { keyOf(it) }.toSet()
-        val byScore = Library.aboveThreshold(candidates.filter { keyOf(it) !in namedKeys }, filters.resemblance.floor)
+        val byScore = Library.aboveThreshold(
+            candidates.filter { keyOf(it) !in namedKeys },
+            filters.resemblance.floor,
+            filters.resemblance.margin,
+        )
             .sortedByDescending { it.entry.takenMs }
         // A complete file name ("IMG_20261127_093012.jpg") is looked for alone: when it matches, nothing else is shown.
         if (named.isNotEmpty() && isFileName(query)) {

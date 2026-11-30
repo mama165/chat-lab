@@ -97,13 +97,14 @@ data class DateFilter(val preset: DatePreset = DatePreset.ALL, val range: DateRa
 }
 
 /**
- * Starting point of the similar photos: the minimum score for a photo to be shown
- * straight away. "Voir des photos moins proches" then goes further without changing it.
+ * Starting point of the similar photos, to be shown straight away: the minimum [floor] of the score, and how far below the
+ * best photo of the search a photo may be and still be shown ([margin]). The photos left out are not lost: "Voir des photos
+ * moins proches" offers them, without changing this.
  */
-enum class Resemblance(val label: String, val floor: Float) {
-    CLOSE("Proche", 0.11f),
-    NORMAL("Normale", 0.08f),
-    WIDE("Large", 0.05f),
+enum class Resemblance(val label: String, val floor: Float, val margin: Float) {
+    CLOSE("Proche", 0.13f, 0.02f),
+    NORMAL("Normale", 0.10f, 0.03f),
+    WIDE("Large", 0.07f, 0.04f),
 }
 
 /** A label of an active filter, and the filters we get by removing it. */
