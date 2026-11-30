@@ -36,6 +36,8 @@ import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.SpeechService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -48,16 +50,27 @@ class OfflineDictation(private val context: Context) {
     private var model: Model? = null
     private var service: SpeechService? = null
 
-    /** Starts listening. [onPartial] gets the words so far, [onFinal] the text once the person stops. */
-    fun start(onPartial: (String) -> Unit, onFinal: (String) -> Unit, onError: (String) -> Unit) {
-        val loaded = try {
-            model ?: loadModel()
+    /**
+     * Loads the model, off the main thread (the first time, it is copied from chatlab/models). Gives the message to show
+     * when it cannot be used, null when it is ready.
+     */
+    suspend fun prepare(): String? = withContext(Dispatchers.IO) {
+        try {
+            if (model == null) model = loadModel()
+            if (model == null) "Le modèle de dictée n'est pas dans chatlab/models." else null
         } catch (error: Exception) {
-            onError("Le modèle de dictée ne se charge pas (${error.message ?: error.javaClass.simpleName}).")
-            return
+            "Le modèle de dictée ne se charge pas (${error.message ?: error.javaClass.simpleName})."
         }
+    }
+
+    /**
+     * Listens until [stop]. [onPartial] gets the words of the phrase being said, [onSegment] each phrase once it is
+     * finished (the person has paused), and [onEnd] is called when the listening is over.
+     */
+    fun start(onPartial: (String) -> Unit, onSegment: (String) -> Unit, onEnd: () -> Unit, onError: (String) -> Unit) {
+        val loaded = model
         if (loaded == null) {
-            onError("Le modèle de dictée n'est pas dans chatlab/models.")
+            onError("Le modèle de dictée n'est pas chargé.")
             return
         }
         release()
@@ -68,10 +81,13 @@ class OfflineDictation(private val context: Context) {
                 text(hypothesis, "partial")?.let(onPartial)
             }
 
-            override fun onResult(hypothesis: String?) = Unit
+            override fun onResult(hypothesis: String?) {
+                text(hypothesis, "text")?.let(onSegment)
+            }
 
             override fun onFinalResult(hypothesis: String?) {
-                onFinal(text(hypothesis, "text").orEmpty())
+                text(hypothesis, "text")?.let(onSegment)
+                onEnd()
                 release()
             }
 
@@ -81,13 +97,13 @@ class OfflineDictation(private val context: Context) {
             }
 
             override fun onTimeout() {
-                onFinal("")
+                onEnd()
                 release()
             }
         })
     }
 
-    /** Ends the listening: the final text comes through [start]'s callback. */
+    /** Ends the listening: the last phrase comes through [start]'s callback. */
     fun stop() {
         service?.stop()
     }

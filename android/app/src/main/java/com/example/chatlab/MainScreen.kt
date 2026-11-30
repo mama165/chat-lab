@@ -156,6 +156,7 @@ private fun AppContent() {
                         loading = libraryLoading,
                         onSettings = { page = Page.SETTINGS },
                         onFilters = { search.openSheet() },
+                        onTop = searchOnTop,
                         modifier = Modifier.fillMaxSize().zIndex(if (searchOnTop) 2f else 0f),
                     )
                     // Absorbs the touches that the top tab does not use, so they never reach the hidden one.
