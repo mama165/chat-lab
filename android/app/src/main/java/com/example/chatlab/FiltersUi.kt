@@ -208,7 +208,7 @@ fun FiltersPage(
     }
 }
 
-private fun <T> Set<T>.toggled(item: T): Set<T> = if (item in this) this - item else this + item
+internal fun <T> Set<T>.toggled(item: T): Set<T> = if (item in this) this - item else this + item
 
 private fun rangeTitle(range: DateRange, time: When): String {
     val month = { d: SimpleDate -> "${d.day} ${Dates.MONTHS[d.month - 1]} ${d.year}" }

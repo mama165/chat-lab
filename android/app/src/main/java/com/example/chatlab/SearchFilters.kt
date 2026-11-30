@@ -155,8 +155,10 @@ data class Filters(
         if (place != Place.ALL) add(FilterChip("${placeIcon(place)} ${placeLabel(place)}", copy(place = Place.ALL), SheetCategory.PLACE))
         if (people != People.ANY) add(FilterChip("$PEOPLE_ICON ${people.label}", copy(people = People.ANY), SheetCategory.PEOPLE))
         if (closeUp) add(FilterChip("$CLOSE_UP_ICON Gros plan", copy(closeUp = false)))
-        if (origin != Origin.ANY) add(FilterChip(FolderNames.chipLabel(origin), copy(origin = Origin.ANY)))
-        if (folders.isNotEmpty()) add(FilterChip(folders.sorted().joinToString(", ") { FolderNames.chipLabel(it) }, copy(folders = emptySet())))
+        if (origin != Origin.ANY) add(FilterChip(FolderNames.chipLabel(origin), copy(origin = Origin.ANY), SheetCategory.FOLDER))
+        if (folders.isNotEmpty()) {
+            add(FilterChip(folders.sorted().joinToString(", ") { FolderNames.chipLabel(it) }, copy(folders = emptySet()), SheetCategory.FOLDER))
+        }
         if (types.isNotEmpty()) {
             add(FilterChip("$TYPE_ICON ${types.map { FileSniffer.label(it) }.sorted().joinToString(", ")}", copy(types = emptySet())))
         }

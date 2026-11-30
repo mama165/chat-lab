@@ -45,8 +45,9 @@ import com.example.chatlab.ui.Palette
 import com.example.chatlab.ui.PrimaryButton
 import androidx.compose.foundation.shape.CircleShape
 
-/** The four categories of the filter sheet, in the order of the chips. */
+/** The categories of the filter sheet, in the order of the chips. */
 enum class SheetCategory(val label: String) {
+    FOLDER("Dossier"),
     DATE("Date"),
     PLACE("Lieu"),
     PEOPLE("Personnes"),
@@ -68,7 +69,19 @@ fun sheetValue(category: SheetCategory, filters: Filters): String = when (catego
     SheetCategory.PLACE -> if (filters.place == Place.ALL) "" else Filters.placeLabel(filters.place)
     SheetCategory.PEOPLE -> if (filters.people == People.ANY) "" else filters.people.label
     SheetCategory.TYPE -> if (filters.kind == FileKind.ANY) "" else filters.kind.label
+    SheetCategory.FOLDER -> folderValue(filters)
 }
+
+/** What the folder category says once set: « Caméra », « Captures d'écran », or the folders chosen, separated by commas. */
+fun folderValue(filters: Filters): String = (
+    listOfNotNull(
+        when (filters.origin) {
+            Origin.CAMERA -> "Caméra"
+            Origin.SCREENSHOTS -> "Captures d'écran"
+            Origin.ANY -> null
+        },
+    ) + filters.folders.sorted()
+    ).joinToString(", ")
 
 /** The icon of a category in the sheet, once it is set: the calendar, the place, the people, the type. */
 fun categoryIcon(category: SheetCategory, filters: Filters): String = when (category) {
@@ -76,6 +89,11 @@ fun categoryIcon(category: SheetCategory, filters: Filters): String = when (cate
     SheetCategory.PLACE -> placeIcon(filters.place)
     SheetCategory.PEOPLE -> PEOPLE_ICON
     SheetCategory.TYPE -> TYPE_ICON
+    SheetCategory.FOLDER -> when (filters.origin) {
+        Origin.CAMERA -> FolderNames.CAMERA_ICON
+        Origin.SCREENSHOTS -> FolderNames.SCREENSHOT_ICON
+        Origin.ANY -> FOLDER_ICON
+    }
 }
 
 /**
@@ -152,6 +170,37 @@ fun BoxScope.FilterSheet(
             Crossfade(targetState = category, label = "filtre") { shown ->
                 Column(modifier = Modifier.fillMaxWidth()) {
                     when (shown) {
+                        SheetCategory.FOLDER -> {
+                            // Where the photos were taken (read from their address), then the folders of the library.
+                            Text(
+                                "Où tes photos ont été prises, puis les dossiers de la bibliothèque",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Palette.Muted,
+                                modifier = Modifier.padding(bottom = 4.dp),
+                            )
+                            val origins = remember(entries) { entries.map { Origin.of(it) }.groupingBy { it }.eachCount() }
+                            val folders = remember(entries) { FilterOptions.folders(entries) }
+                            listOf(Origin.CAMERA, Origin.SCREENSHOTS).forEach { origin ->
+                                val count = origins[origin] ?: 0
+                                if (count > 0 || filters.origin == origin) {
+                                    SheetRow(
+                                        label = "${FolderNames.chipLabel(origin)} · $count",
+                                        selected = filters.origin == origin,
+                                        onClick = {
+                                            state.filters = filters.copy(origin = if (filters.origin == origin) Origin.ANY else origin)
+                                        },
+                                    )
+                                }
+                            }
+                            folders.forEach { option ->
+                                SheetRow(
+                                    label = "${option.name} · ${option.count}",
+                                    selected = option.name in filters.folders,
+                                    onClick = { state.filters = filters.copy(folders = filters.folders.toggled(option.name)) },
+                                )
+                            }
+                        }
                         SheetCategory.DATE -> if (calendarOpen) {
                             SheetCalendar(state, entries, onBack = { calendarOpen = false })
                         } else {
