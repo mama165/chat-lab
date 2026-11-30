@@ -215,6 +215,8 @@ fun SearchScreen(
     onFilters: () -> Unit,
     modifier: Modifier = Modifier,
     onTop: Boolean = true,
+    /** A photo of the results is not on the phone any more: told by its thumbnail or by the viewer. */
+    onPhotoGone: (LibraryEntry) -> Unit = {},
 ) {
     val progress by AnalysisProgress.state.collectAsState()
     val context = LocalContext.current
@@ -797,6 +799,8 @@ fun SearchScreen(
                 source = viewing,
                 onClose = { viewing = "" },
                 onOpenExternal = { openInGallery(context, viewing) },
+                // The photo opened is not there any more: the viewer closes by itself, and the library forgets it.
+                onGone = { entries.firstOrNull { it.source.ifBlank { it.path } == viewing }?.let(onPhotoGone) },
             )
         }
         if (perRowControlShown(query, hasResults = !outcome.isEmpty, loading = loading, ranking = waiting == Waiting.RANKING)) {
@@ -848,6 +852,7 @@ fun SearchScreen(
                                 highlightKey = state.shownExtra,
                                 resetKey = state.perRow,
                                 onTap = { viewing = item.match.entry.source.ifBlank { item.match.entry.path } },
+                                onGone = onPhotoGone,
                             )
                         }
                         is ResultItem.More -> Text(
@@ -1107,6 +1112,7 @@ private fun ResultTile(
     highlightKey: Int,
     resetKey: Int,
     onTap: () -> Unit,
+    onGone: (LibraryEntry) -> Unit = {},
 ) {
     val entry = match.entry
     val context = LocalContext.current
@@ -1163,6 +1169,7 @@ private fun ResultTile(
     ) {
         GridThumb(
             location = entry.source.ifBlank { entry.path },
+            onGone = { onGone(entry) },
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
@@ -1228,18 +1235,24 @@ private fun copyName(context: Context, name: String) {
 }
 
 @Composable
-fun GridThumb(location: String, modifier: Modifier) {
+fun GridThumb(location: String, modifier: Modifier, onGone: () -> Unit = {}) {
     val context = LocalContext.current
+    var gone by remember(location) { mutableStateOf(false) }
     val image by produceState<ImageBitmap?>(initialValue = null, location) {
         value = withContext(Dispatchers.IO) {
             try {
                 Diagnostics.native(context, "thumb") { ThumbStats.decoding { decodeThumbnail(context, location) } }?.asImageBitmap()
                     ?.also { ThumbStats.decoded(it.asAndroidBitmap().allocationByteCount.toLong()) }
+            } catch (e: PhotoGoneException) {
+                gone = true
+                null
             } catch (e: Exception) {
                 null
             }
         }
     }
+    // The photo is not there any more: the library is told once, and the tile leaves the results.
+    LaunchedEffect(gone) { if (gone) onGone() }
     // The pixels of a thumbnail are counted while it is shown, and removed when it leaves the screen.
     DisposableEffect(image) {
         val bytes = image?.asAndroidBitmap()?.allocationByteCount?.toLong()
@@ -1286,9 +1299,14 @@ private fun decodeThumbnail(context: Context, location: String): Bitmap? {
 /** An original photo (content:// address) or a file of the application. */
 private fun openImage(context: Context, location: String): java.io.InputStream? =
     if (location.startsWith("content:")) {
-        context.contentResolver.openInputStream(Uri.parse(location))
+        try {
+            context.contentResolver.openInputStream(Uri.parse(location))
+        } catch (e: java.io.FileNotFoundException) {
+            // The system says the photo is not there (deleted, moved, put in the bin): only this answer is passed on.
+            throw PhotoGoneException()
+        }
     } else {
-        java.io.File(location).takeIf { it.exists() }?.inputStream()
+        java.io.File(location).takeIf { it.exists() }?.inputStream() ?: throw PhotoGoneException()
     }
 
 /** Pixels of the thumbnails currently shown, in bytes, and their number. For the journal only. */
@@ -1363,10 +1381,24 @@ object SearchStages {
 
 /** A photo full screen in the application: a back button at the top, the photo fitted on black. */
 @Composable
-private fun PhotoViewer(source: String, onClose: () -> Unit, onOpenExternal: () -> Unit) {
+private fun PhotoViewer(source: String, onClose: () -> Unit, onOpenExternal: () -> Unit, onGone: () -> Unit = {}) {
     val context = LocalContext.current
+    var gone by remember(source) { mutableStateOf(false) }
     val image by produceState<ImageBitmap?>(initialValue = null, source) {
-        value = withContext(Dispatchers.IO) { decodeLarge(context, source)?.asImageBitmap() }
+        value = withContext(Dispatchers.IO) {
+            try {
+                decodeLarge(context, source)?.asImageBitmap()
+            } catch (e: PhotoGoneException) {
+                gone = true
+                null
+            }
+        }
+    }
+    LaunchedEffect(gone) {
+        if (gone) {
+            onGone()
+            onClose()
+        }
     }
     // The zoom and the position of the photo: from 1 (the normal size) up to 4 times.
     var scale by remember { mutableStateOf(1f) }
