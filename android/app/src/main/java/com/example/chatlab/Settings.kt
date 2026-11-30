@@ -88,6 +88,8 @@ fun SettingsPage(
         Divider()
         Block { MetricsRow() }
         Divider()
+        Block { CorrectionsRow() }
+        Divider()
         WipeSection(dataVersion = dataVersion, onWiped = onWiped)
         Spacer16()
     }
@@ -339,4 +341,75 @@ private fun eraseCreatedData(context: Context) {
     ReportStore.clear(context)
     AnalysisProgress.clearReport()
     Sources.clear(context)
+}
+
+/** What the dictation has learned from the corrections made by hand: shown, and forgotten one by one or all at once. */
+@Composable
+private fun CorrectionsRow() {
+    val context = LocalContext.current
+    val book = remember { CorrectionStore.load(context) }
+    var items by remember { mutableStateOf(book.list()) }
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Corrections de la dictée", fontSize = 15.sp, color = Palette.Ink)
+            PillButton("Voir", enabled = items.isNotEmpty()) { open = true }
+        }
+        Text(
+            if (items.isEmpty()) "Rien pour l'instant. Corrige un mot à la main après une dictée, deux fois, et il sera corrigé tout seul."
+            else "${items.size} mot${if (items.size > 1) "s" else ""} retenu${if (items.size > 1) "s" else ""} d'après tes corrections.",
+            fontSize = 12.sp,
+            color = Palette.Muted,
+        )
+    }
+    if (open) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Corrections de la dictée") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items.forEach { (from, to, count) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                "$from → $to" + if (count < CorrectionBook.THRESHOLD) "  (vu $count fois)" else "",
+                                fontSize = 15.sp,
+                                color = Palette.Ink,
+                            )
+                            Text(
+                                "✕",
+                                color = Palette.Muted,
+                                modifier = Modifier
+                                    .clickable {
+                                        book.forget(from)
+                                        CorrectionStore.save(context, book)
+                                        items = book.list()
+                                        if (items.isEmpty()) open = false
+                                    }
+                                    .padding(8.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Fermer") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    book.clear()
+                    CorrectionStore.save(context, book)
+                    items = book.list()
+                    open = false
+                }) { Text("Tout oublier") }
+            },
+        )
+    }
 }

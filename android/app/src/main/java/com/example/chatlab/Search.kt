@@ -133,6 +133,7 @@ import com.example.chatlab.ui.TextDivider
 import com.example.chatlab.ui.glow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -232,6 +233,27 @@ fun SearchScreen(
     var voice by remember { mutableStateOf<VoiceSession?>(null) }
     var voiceAwaiting by remember { mutableStateOf<VoiceSession?>(null) }
     var stopReason by remember { mutableStateOf("end") }
+    // What the dictation has learned from the corrections made by hand (see CorrectionBook), kept on the phone.
+    val corrections = remember { CorrectionStore.load(context) }
+    // A word the book has just replaced: shown for a few seconds, with a way to put the heard word back.
+    var correctionNote by remember { mutableStateOf<Pair<String, String>?>(null) }
+    LaunchedEffect(correctionNote) {
+        if (correctionNote != null) {
+            delay(CORRECTION_NOTE_MS)
+            correctionNote = null
+        }
+    }
+    // The dictation is closed once: what the person changed by hand is learned, and the result goes to the journal.
+    suspend fun closeVoice(session: VoiceSession, note: String) {
+        if (!session.markClosed()) return
+        withContext(Dispatchers.IO) {
+            val learning = VoiceLearning.learn(
+                corrections, session.written, session.appliedCorrections, session.textBefore, session.lastQuery,
+            )
+            if (learning.changed) CorrectionStore.save(context, corrections)
+            VoiceJournal.writeResult(context, session, session.lastQuery, note, learning, corrections.list().size)
+        }
+    }
     fun finishVoice(reason: String) {
         val session = voice ?: return
         voice = null
@@ -244,7 +266,18 @@ fun SearchScreen(
     DisposableEffect(Unit) { onDispose { dictation.release() } }
     // While the microphone is open, the text of the box is followed (the last one is what the dictation led to), and
     // the memory is measured every second, in the background.
-    LaunchedEffect(state.query, listening) { if (listening) voice?.text(state.query) }
+    LaunchedEffect(state.query, listening, voiceAwaiting) { (voice ?: voiceAwaiting)?.text(state.query) }
+    // After the dictation, the box is still followed for a while: a word changed by hand is what the book learns from.
+    LaunchedEffect(voiceAwaiting) {
+        val session = voiceAwaiting ?: return@LaunchedEffect
+        var note = "left"
+        try {
+            delay(VOICE_FOLLOW_MS)
+            note = "timeout"
+        } finally {
+            withContext(NonCancellable) { closeVoice(session, note) }
+        }
+    }
     LaunchedEffect(listening) {
         while (listening) {
             withContext(Dispatchers.Default) { voice?.tick() }
@@ -286,10 +319,8 @@ fun SearchScreen(
             dictated = state.query
             stopReason = "end"
             // The dictation before this one is closed in the journal even if its search never settled.
-            voiceAwaiting?.let { old ->
-                scope.launch(Dispatchers.IO) { VoiceJournal.writeResult(context, old, state.query, "superseded") }
-            }
-            voice = VoiceJournal.newSession()
+            voiceAwaiting?.let { old -> scope.launch { closeVoice(old, "superseded") } }
+            voice = VoiceJournal.newSession(state.query)
             voiceAwaiting = null
             dictation.start(
                 onPartial = {
@@ -297,10 +328,13 @@ fun SearchScreen(
                     voice?.partial()
                 },
                 onSegment = { phrase ->
-                    voice?.phrase(DictationText.normalize(phrase))
+                    // The words the person has already corrected by hand, often enough, are written the way they chose.
+                    val fixed = corrections.apply(DictationText.normalize(phrase))
+                    voice?.phrase(fixed.text, fixed.used)
+                    fixed.used.lastOrNull()?.let { correctionNote = it }
                     heard = ""
                     heardAnything = true
-                    val next = DictationText.append(state.query, DictationText.normalize(phrase))
+                    val next = DictationText.append(state.query, fixed.text)
                     dictated = next
                     state.query = next
                 },
@@ -357,6 +391,7 @@ fun SearchScreen(
         preparing -> "Chargement de la dictée…"
         listening && keyboardNote -> "⌨️ Tu corriges au clavier, l'écoute continue"
         listening && heard.isNotEmpty() -> "« $heard »"
+        correctionNote != null -> "« ${correctionNote!!.first} » corrigé en « ${correctionNote!!.second} »"
         listening -> "J'écoute…"
         else -> silenceNote ?: dictationNote
     }
@@ -501,22 +536,19 @@ fun SearchScreen(
             emptySettled = true
         }
     }
-    // What the voice search found: once the search has stayed the same for a moment after the dictation, the number of
-    // photos goes to the journal with the relevance signs (words kept as heard, words corrected by hand).
-    LaunchedEffect(voiceAwaiting, listening, loading, waiting, outcome.total, queryKey) {
+    // What the voice search found: the number of photos is kept up to date while the search is stable, for the journal.
+    LaunchedEffect(voiceAwaiting, listening, loading, waiting, outcome.total, queryKey, emptySettled) {
         val session = voiceAwaiting ?: return@LaunchedEffect
-        if (listening) return@LaunchedEffect
-        // The box was emptied or left: the result cannot be measured, but the dictation is still closed in the journal.
-        if (query.isBlank()) {
+        if (listening || query.isBlank() || loading || waiting != Waiting.NONE) return@LaunchedEffect
+        if (!outcome.isEmpty || emptySettled) session.result(outcome.total)
+    }
+    // The box is emptied: the dictation is over, whatever was changed by hand until then is learned.
+    LaunchedEffect(voiceAwaiting, listening, query) {
+        val session = voiceAwaiting ?: return@LaunchedEffect
+        if (!listening && query.isBlank()) {
             voiceAwaiting = null
-            withContext(Dispatchers.IO) { VoiceJournal.writeResult(context, session, "", "boxEmpty") }
-            return@LaunchedEffect
+            closeVoice(session, "boxEmpty")
         }
-        if (loading || waiting != Waiting.NONE) return@LaunchedEffect
-        delay(EMPTY_MESSAGE_DELAY_MS + 400L)
-        session.result(outcome.total)
-        voiceAwaiting = null
-        withContext(Dispatchers.IO) { VoiceJournal.writeResult(context, session, query) }
     }
     val rows = remember(outcome, state.newFrom, searchQuery) { resultItems(outcome, searchQuery, state.newFrom) }
     val latestOutcome by rememberUpdatedState(outcome)
@@ -560,6 +592,16 @@ fun SearchScreen(
             },
             listening = listening,
             message = dictationMessage,
+            // The book wrote another word than the one heard: one tap puts the heard word back, and the book forgets it.
+            messageAction = correctionNote?.let { (heardWord, written) ->
+                "Annuler" to {
+                    state.query = state.query.replace(written, heardWord)
+                    dictated = state.query
+                    corrections.forget(heardWord)
+                    scope.launch(Dispatchers.IO) { CorrectionStore.save(context, corrections) }
+                    correctionNote = null
+                }
+            },
             onStop = {
                 stopReason = "stop"
                 dictation.stop()
@@ -726,6 +768,7 @@ private fun SearchField(
     onSearch: () -> Unit,
     listening: Boolean,
     message: String?,
+    messageAction: Pair<String, () -> Unit>? = null,
     onMic: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -795,6 +838,15 @@ private fun SearchField(
                 fontWeight = if (listening) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (listening) Palette.Accent else Palette.Muted,
             )
+            messageAction?.let { (label, action) ->
+                Text(
+                    label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Palette.Accent,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = action).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
     }
 }
