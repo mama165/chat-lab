@@ -755,7 +755,11 @@ fun SearchScreen(
             if (typedFolderLabel != null) {
                 TypedDatePill(
                     typedFolderLabel,
-                    onOpen = {},
+                    // Like the people: the folder typed becomes the filter of the sheet, which opens on the folders.
+                    onOpen = {
+                        state.filters = state.filters.copy(origin = searchTyped.folder ?: Origin.ANY)
+                        state.openSheet(SheetCategory.FOLDER)
+                    },
                     onRemove = { state.query = TypedFolders.parse(state.query).rest },
                 )
                 if (chips.isNotEmpty()) Spacer(Modifier.height(8.dp))

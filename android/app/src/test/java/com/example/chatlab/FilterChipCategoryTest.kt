@@ -13,6 +13,16 @@ class FilterChipCategoryTest {
         val day = SimpleDate(2026, 11, 11)
         val dated = Filters(date = DateFilter(range = DateRange(day, day, DayPart.ALL)))
         assertEquals(SheetCategory.DATE, dated.chips().single().category)
+        assertEquals(SheetCategory.FOLDER, Filters(origin = Origin.CAMERA).chips().single().category)
+        assertEquals(SheetCategory.FOLDER, Filters(folders = setOf("Download")).chips().single().category)
+    }
+
+    @Test
+    fun theFolderCategorySaysWhatIsChosen() {
+        assertEquals("", folderValue(Filters()))
+        assertEquals("Caméra", folderValue(Filters(origin = Origin.CAMERA)))
+        assertEquals("Caméra, Download", folderValue(Filters(origin = Origin.CAMERA, folders = setOf("Download"))))
+        assertEquals("Captures d'écran", sheetValue(SheetCategory.FOLDER, Filters(origin = Origin.SCREENSHOTS)))
     }
 
     @Test
