@@ -102,3 +102,30 @@ class FilterSheetTest {
         SheetCategory.entries.forEach { assertEquals("", sheetValue(it, reset)) }
     }
 }
+
+class SegmentLabelsTest {
+    @Test
+    fun everyLabelOfASegmentIsShort() {
+        People.entries.forEach { assertTrue(it.name, SegmentLabels.people(it).length <= SegmentLabels.MAX_CHARS) }
+        FileKind.entries.forEach { assertTrue(it.name, SegmentLabels.kind(it).length <= SegmentLabels.MAX_CHARS) }
+    }
+
+    @Test
+    fun theFirstChoiceHasAShortNameInTheSegments() {
+        assertEquals("Toutes", SegmentLabels.people(People.ANY))
+        assertEquals("Tous", SegmentLabels.kind(FileKind.ANY))
+    }
+
+    @Test
+    fun theOtherChoicesKeepTheirNames() {
+        assertEquals("Aucune", SegmentLabels.people(People.NONE))
+        assertEquals("2 et plus", SegmentLabels.people(People.MANY))
+        assertEquals("PDF", SegmentLabels.kind(FileKind.PDF))
+    }
+
+    @Test
+    fun theLongNamesStayForThePillsOfTheFilters() {
+        assertEquals("Peu importe", People.ANY.label)
+        assertEquals("Tous les types", FileKind.ANY.label)
+    }
+}
