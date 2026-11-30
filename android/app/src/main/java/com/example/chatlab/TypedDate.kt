@@ -157,6 +157,12 @@ object TypedDates {
     }
 }
 
+/**
+ * The filters once a date is typed: the date chosen before is removed, so that only the typed one remains. Nothing
+ * comes back when the typed words are removed.
+ */
+fun Filters.replacedByTyped(range: DateRange?): Filters = if (range == null) this else copy(date = DateFilter())
+
 /** The filters with a date typed in the search box: it replaces the date chosen in the sheet. */
 fun Filters.withTypedDate(range: DateRange?): Filters =
     if (range == null) this else copy(date = DateFilter(range = range))
