@@ -182,4 +182,45 @@ class TypedDateTest {
         assertNull(result.range)
         assertEquals("", result.rest)
     }
+
+    @Test
+    fun aMonthAloneIsTheWholeMonth() {
+        val result = parse("gaufre novembre")
+        assertEquals(DateRange(day(2026, 11, 1), day(2026, 11, 30)), result.range)
+        assertEquals("gaufre", result.rest)
+        assertEquals("novembre", result.word)
+    }
+
+    @Test
+    fun aMonthStillToComeIsOfLastYear() {
+        assertEquals(DateRange(day(2025, 12, 1), day(2025, 12, 31)), parse("décembre").range)
+        assertEquals(DateRange(day(2026, 8, 1), day(2026, 8, 31)), parse("août").range)
+    }
+
+    @Test
+    fun theWordBeforeTheMonthLeavesWithIt() {
+        val result = parse("gaufre en novembre")
+        assertEquals("gaufre", result.rest)
+        assertEquals("en novembre", result.word)
+        assertEquals("gaufre", parse("gaufres de juillet").rest.removeSuffix("s"))
+    }
+
+    @Test
+    fun aMonthWithAYearOrADayKeepsItsOwnMeaning() {
+        assertEquals(DateRange(day(2025, 3, 1), day(2025, 3, 31)), parse("mars 2025").range)
+        assertEquals(DateRange(day(2026, 11, 3), day(2026, 11, 3)), parse("3 novembre").range)
+    }
+
+    @Test
+    fun marsAndMaiNeedAWordBeforeThem() {
+        assertEquals(DateRange(day(2026, 3, 1), day(2026, 3, 31)), parse("gaufre en mars").range)
+        assertEquals(DateRange(day(2026, 5, 1), day(2026, 5, 31)), parse("photos de mai").range)
+        assertNull(parse("mai").range)
+    }
+
+    @Test
+    fun anAbbreviationAloneIsNotAMonth() {
+        assertNull(parse("dec").range)
+        assertNull(parse("une photo en nov").range)
+    }
 }
