@@ -2,14 +2,11 @@ package com.example.chatlab
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
+import androidx.core.content.ContextCompat
+import androidx.documentfile.provider.DocumentFile
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -20,12 +17,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,72 +32,100 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.chatlab.ui.Palette
+import org.json.JSONObject
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.SpeechService
+import java.io.File
 
 /**
- * Speech to text, kept on the phone: the on-device recogniser of Android, which never uses the network.
- * Where it is not available (before Android 12, or without the French pack), nothing is recognised and the
- * person is told why, rather than sending the voice elsewhere.
- * This is a stand-in until the Whisper model is measured on the phone.
+ * Speech to text with Vosk, on the phone only: the model is read from chatlab/models (copied once into the app),
+ * and no network is used. Partial words come while the person speaks; the final text goes into the search box.
+ * If the model is missing, nothing is recognised and the person is told where to put it.
  */
 class OfflineDictation(private val context: Context) {
-    private var recognizer: SpeechRecognizer? = null
+    private var model: Model? = null
+    private var service: SpeechService? = null
 
-    fun available(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-
+    /** Starts listening. [onPartial] gets the words so far, [onFinal] the text once the person stops. */
     fun start(onPartial: (String) -> Unit, onFinal: (String) -> Unit, onError: (String) -> Unit) {
-        if (!available()) {
-            onError("La dictée hors ligne n'est pas disponible sur ce téléphone.")
+        val loaded = model ?: loadModel()
+        if (loaded == null) {
+            onError("Le modèle de dictée n'est pas dans chatlab/models.")
             return
         }
         release()
-        val created = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        recognizer = created
-        created.setRecognitionListener(object : RecognitionListener {
-            override fun onPartialResults(results: Bundle?) {
-                firstText(results)?.let(onPartial)
+        val speech = SpeechService(Recognizer(loaded, SAMPLE_RATE), SAMPLE_RATE)
+        service = speech
+        speech.startListening(object : org.vosk.android.RecognitionListener {
+            override fun onPartialResult(hypothesis: String?) {
+                text(hypothesis, "partial")?.let(onPartial)
             }
 
-            override fun onResults(results: Bundle?) {
-                onFinal(firstText(results).orEmpty())
+            override fun onResult(hypothesis: String?) = Unit
+
+            override fun onFinalResult(hypothesis: String?) {
+                onFinal(text(hypothesis, "text").orEmpty())
                 release()
             }
 
-            override fun onError(error: Int) {
+            override fun onError(exception: Exception?) {
                 onError("Dictée interrompue, réessaie.")
                 release()
             }
 
-            override fun onReadyForSpeech(params: Bundle?) = Unit
-            override fun onBeginningOfSpeech() = Unit
-            override fun onRmsChanged(rmsdB: Float) = Unit
-            override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() = Unit
-            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            override fun onTimeout() {
+                onFinal("")
+                release()
+            }
         })
-        created.startListening(
-            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            },
-        )
     }
 
+    /** Ends the listening: the final text comes through [start]'s callback. */
     fun stop() {
-        recognizer?.stopListening()
+        service?.stop()
     }
 
     fun release() {
-        recognizer?.destroy()
-        recognizer = null
+        service?.shutdown()
+        service = null
     }
 
-    private fun firstText(results: Bundle?): String? =
-        results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+    /** The model folder of chatlab/models, copied into the app the first time: Vosk reads files, not documents. */
+    private fun loadModel(): Model? {
+        val target = File(context.filesDir, "vosk-model")
+        if (!File(target, "am").exists()) {
+            val models = runCatching { ModelFiles.folder(context) }.getOrNull() ?: return null
+            val source = models.listFiles().firstOrNull { it.isDirectory && it.name?.startsWith("vosk-model") == true }
+                ?: return null
+            target.deleteRecursively()
+            copyTree(source, target)
+        }
+        return Model(target.absolutePath).also { model = it }
+    }
+
+    private fun copyTree(source: DocumentFile, target: File) {
+        target.mkdirs()
+        for (child in source.listFiles()) {
+            val name = child.name ?: continue
+            if (child.isDirectory) {
+                copyTree(child, File(target, name))
+            } else if (child.isFile) {
+                context.contentResolver.openInputStream(child.uri)?.use { input ->
+                    File(target, name).outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+    }
+
+    private fun text(json: String?, key: String): String? =
+        json?.let { runCatching { JSONObject(it).optString(key) }.getOrNull() }?.trim()?.takeIf { it.isNotEmpty() }
 
     companion object {
+        const val SAMPLE_RATE = 16000f
+
         fun hasPermission(context: Context): Boolean =
-            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
         const val PERMISSION = Manifest.permission.RECORD_AUDIO
     }
