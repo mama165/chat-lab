@@ -88,6 +88,19 @@ object SheetSwipe {
     }
 }
 
+/**
+ * The short names of the choices that sit side by side in a segment: « Peu importe » and « Tous les types » do not fit in a
+ * quarter or a third of the width, and were cut (« Peu »). The long names stay for the pills of the filters.
+ */
+object SegmentLabels {
+    /** The widest a label of a segment may be, in characters: wider ones are cut with three dots. */
+    const val MAX_CHARS = 10
+
+    fun people(people: People): String = if (people == People.ANY) "Toutes" else people.label
+
+    fun kind(kind: FileKind): String = if (kind == FileKind.ANY) "Tous" else kind.label
+}
+
 /** The categories of the filter sheet, in the order of the chips. */
 enum class SheetCategory(val label: String) {
     FOLDER("Dossier"),
@@ -269,7 +282,7 @@ fun BoxScope.FilterSheet(
                             ) { state.filters = filters.copy(place = toggledPlace(filters.place, Place.OUTDOOR)) }
                         }
                         SheetCategory.PEOPLE -> {
-                            SheetSegments(People.entries, filters.people, { it.label }) { state.filters = filters.copy(people = it) }
+                            SheetSegments(People.entries, filters.people, { SegmentLabels.people(it) }) { state.filters = filters.copy(people = it) }
                             SwitchRow(
                                 "Visage en gros plan",
                                 "Portraits : un visage occupe une bonne part de la photo",
@@ -277,7 +290,7 @@ fun BoxScope.FilterSheet(
                             ) { state.filters = filters.copy(closeUp = it) }
                         }
                         SheetCategory.TYPE -> {
-                            SheetSegments(FileKind.entries, filters.kind, { it.label }) { state.filters = filters.copy(kind = it) }
+                            SheetSegments(FileKind.entries, filters.kind, { SegmentLabels.kind(it) }) { state.filters = filters.copy(kind = it) }
                             Text(
                                 "Seuls les types trouvés dans tes photos et que l'application sait lire.",
                                 fontSize = 12.sp,
@@ -522,7 +535,17 @@ private fun <T> SheetSegments(options: List<T>, selected: T, label: (T) -> Strin
                     .plainClickable { onSelect(option) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label(option), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
+                // One line, with three dots if it is ever too long: never a label cut in the middle of a letter.
+                Text(
+                    label(option),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Palette.Ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
             }
         }
     }
