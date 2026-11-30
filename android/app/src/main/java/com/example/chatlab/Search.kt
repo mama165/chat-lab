@@ -25,7 +25,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -780,22 +785,37 @@ private fun Loading(text: String) {
     }
 }
 
-/** While the photos are ranked: grey tiles stand where the photos will be. */
+/**
+ * While the photos are ranked: grey tiles stand where the photos will be. They pulse gently, each a little after the
+ * one before, so that the wave shows a search is going on, as a gauge would.
+ */
 @Composable
 private fun Searching(perRow: Int) {
+    val transition = rememberInfiniteTransition(label = "waiting")
     Column(
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Recherche en cours" },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        repeat(2) {
+        repeat(2) { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(perRow) {
+                repeat(perRow) { column ->
+                    val index = row * perRow + column
+                    val alpha by transition.animateFloat(
+                        initialValue = 0.35f,
+                        targetValue = 0.85f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(900, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse,
+                            initialStartOffset = StartOffset((index * 140) % 900),
+                        ),
+                        label = "tile$index",
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFF1F3F7)),
+                            .background(Palette.Line.copy(alpha = alpha)),
                     )
                 }
             }
