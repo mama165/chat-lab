@@ -218,6 +218,8 @@ fun SearchScreen(
     var heard by remember { mutableStateOf("") }
     var heardAnything by remember { mutableStateOf(false) }
     var dictationNote by remember { mutableStateOf<String?>(null) }
+    // The message about a cut (nothing heard, or an idle microphone) goes out by itself after a few seconds.
+    var silenceNote by remember { mutableStateOf<String?>(null) }
     var keyboardNote by remember { mutableStateOf(false) }
     var dictated by remember { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { dictation.release() } }
@@ -235,6 +237,7 @@ fun SearchScreen(
         scope.launch {
             preparing = true
             dictationNote = null
+            silenceNote = null
             val problem = dictation.prepare()
             preparing = false
             if (problem != null) {
@@ -257,7 +260,7 @@ fun SearchScreen(
                 onEnd = {
                     listening = false
                     heard = ""
-                    if (!heardAnything && dictationNote == null) dictationNote = "Je n'ai rien entendu, réessaie."
+                    if (!heardAnything && silenceNote == null) silenceNote = ListeningIdle.message(heardAnything = false)
                 },
                 onError = {
                     listening = false
@@ -270,14 +273,19 @@ fun SearchScreen(
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startDictation() else dictationNote = "Autorise le micro pour dicter la recherche."
     }
-    // Nothing heard during 5 seconds: the listening is cut, and the message says so.
-    LaunchedEffect(listening) {
+    // The listening is cut after a time without activity: the voice or the keyboard. Every word heard and every
+    // correction by hand starts the count again, so the listening goes on while the person writes.
+    LaunchedEffect(listening, heard, heardAnything, state.query) {
         if (listening) {
-            delay(ListeningSilence.LIMIT_MS)
-            if (ListeningSilence.cuts(heardAnything, heard)) {
-                dictationNote = ListeningSilence.MESSAGE
-                dictation.stop()
-            }
+            delay(ListeningIdle.limitMs(heardAnything))
+            silenceNote = ListeningIdle.message(heardAnything)
+            dictation.stop()
+        }
+    }
+    LaunchedEffect(silenceNote) {
+        if (silenceNote != null) {
+            delay(ListeningIdle.NOTE_MS)
+            silenceNote = null
         }
     }
     // A change of the box that the dictation did not make is a correction with the keyboard: the message says that
@@ -300,7 +308,7 @@ fun SearchScreen(
         listening && keyboardNote -> "⌨️ Tu corriges au clavier, l'écoute continue"
         listening && heard.isNotEmpty() -> "« $heard »"
         listening -> "J'écoute…"
-        else -> dictationNote
+        else -> silenceNote ?: dictationNote
     }
     val query = state.query
     val queryKey = query.trim().lowercase()

@@ -163,15 +163,23 @@ class OfflineDictation(private val context: Context) {
 }
 
 /**
- * When nothing has been heard yet, the listening is cut after this time. As soon as a word is heard, even a partial one,
- * the microphone stays open: the person may be correcting with the keyboard.
+ * When the listening is cut. Any gesture counts as activity: the voice, but also a correction with the keyboard. Until
+ * a first word is heard, 5 seconds without activity cut it; once words have been heard, the microphone stays open for
+ * much longer (a microphone is never left open for good), and the person can go on correcting by hand.
  */
-object ListeningSilence {
-    const val LIMIT_MS = 5000L
+object ListeningIdle {
+    const val FIRST_WORD_MS = 5000L
+    const val AFTER_WORD_MS = 30_000L
 
-    fun cuts(heardAnything: Boolean, partial: String): Boolean = !heardAnything && partial.isEmpty()
+    /** How long a message about the cut stays under the field. */
+    const val NOTE_MS = 3000L
 
-    const val MESSAGE = "Rien entendu pendant 5 s : l'écoute est coupée."
+    const val NOTHING_HEARD = "Je n'ai rien entendu. Touche le micro pour réessayer."
+    const val STOPPED = "L'écoute s'est arrêtée."
+
+    fun limitMs(heardAnything: Boolean): Long = if (heardAnything) AFTER_WORD_MS else FIRST_WORD_MS
+
+    fun message(heardAnything: Boolean): String = if (heardAnything) STOPPED else NOTHING_HEARD
 }
 
 /** The stop button, on the left of the microphone while it listens. */
