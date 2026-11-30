@@ -153,13 +153,16 @@ class SearchUiState {
     /** The category the sheet opens on, and whether its calendar is open: set by each opening. */
     var sheetStart by mutableStateOf(SheetCategory.DATE)
     var sheetCalendar by mutableStateOf(false)
+    /** The range the calendar starts on when it is not the one of the filters: a date typed in the search box. */
+    var sheetRange by mutableStateOf<DateRange?>(null)
     /** Counts the openings, so that the sheet starts again on [sheetStart] each time. */
     var sheetRequest by mutableIntStateOf(0)
 
     /** Opens the sheet on a category. A tap on a pill opens its own category, the calendar on a date range. */
-    fun openSheet(at: SheetCategory = SheetCategory.DATE, calendar: Boolean = false) {
+    fun openSheet(at: SheetCategory = SheetCategory.DATE, calendar: Boolean = false, range: DateRange? = null) {
         sheetStart = at
         sheetCalendar = calendar
+        sheetRange = range
         sheetRequest++
         sheetOpen = true
     }
@@ -371,7 +374,11 @@ fun SearchScreen(
             Text("Filtres", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
             Spacer(Modifier.height(8.dp))
             if (typedLabel != null) {
-                TypedDatePill(typedLabel, onRemove = { state.query = searchTyped.rest })
+                TypedDatePill(
+                    typedLabel,
+                    onOpen = { state.openSheet(SheetCategory.DATE, calendar = true, range = searchTyped.range) },
+                    onRemove = { state.query = searchTyped.rest },
+                )
                 if (chips.isNotEmpty()) Spacer(Modifier.height(8.dp))
             }
             if (chips.isNotEmpty()) ActiveFilterPills(
@@ -1030,7 +1037,7 @@ private fun GridIcon(count: Int, color: Color) {
 
 /** The date typed in the search box, shown as a filter pill, with its cross. */
 @Composable
-private fun TypedDatePill(label: String, onRemove: () -> Unit) {
+private fun TypedDatePill(label: String, onOpen: () -> Unit, onRemove: () -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
@@ -1039,8 +1046,14 @@ private fun TypedDatePill(label: String, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Only the cross removes the date: a tap on the label does nothing.
-        Text(label, fontSize = 14.sp, color = Palette.Accent, maxLines = 1)
+        // A tap on the label opens the calendar on the date typed; only the cross removes it.
+        Text(
+            label,
+            fontSize = 14.sp,
+            color = Palette.Accent,
+            maxLines = 1,
+            modifier = Modifier.clickable(onClick = onOpen),
+        )
         Text(
             "✕",
             fontSize = 12.sp,
