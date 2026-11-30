@@ -440,6 +440,17 @@ fun SearchScreen(
         }
         state.lastOutcome = value
     }
+    // « Aucune photo » comes only once the result has stayed empty for a moment: the ranking and the list of results are
+    // not ready at the same instant, and a word typed halfway has no result. Until then, grey tiles stand in its place.
+    val emptyNow = isEmptyNow(loading, query.isBlank(), waiting, outcome.isEmpty)
+    var emptySettled by remember { mutableStateOf(false) }
+    LaunchedEffect(emptyNow, queryKey) {
+        emptySettled = false
+        if (emptyNow) {
+            delay(EMPTY_MESSAGE_DELAY_MS)
+            emptySettled = true
+        }
+    }
     val rows = remember(outcome, state.newFrom, searchQuery) { resultItems(outcome, searchQuery, state.newFrom) }
     val latestOutcome by rememberUpdatedState(outcome)
 
@@ -574,6 +585,7 @@ fun SearchScreen(
             query.isBlank() -> Spacer(Modifier.weight(1f))
             waiting == Waiting.RANKING -> Searching(state.perRow)
             waiting == Waiting.TIMED_OUT -> Message("Recherche trop longue, essaie encore.", "Ajoute un mot, ou relance la recherche dans un instant.")
+            outcome.isEmpty && !emptySettled -> Searching(state.perRow)
             outcome.isEmpty && chips.isNotEmpty() -> Message(
                 "Aucune photo ne correspond à « $query ».",
                 "Essaie de retirer un filtre.",
