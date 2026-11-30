@@ -19,6 +19,17 @@ class MainActivity : ComponentActivity() {
         MemoryTimeline.start(applicationContext)
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // The microphone lost by the dictation is not a reason to stop the app: it is written down and the dictation ends.
+            if (VoiceAudioGuard.handle(error)) {
+                runCatching {
+                    Diagnostics.event(
+                        applicationContext,
+                        "voiceAudioError",
+                        org.json.JSONObject().put("thread", thread.name).put("error", error.toString()),
+                    )
+                }
+                return@setDefaultUncaughtExceptionHandler
+            }
             LibraryStore.saveErrorReport(applicationContext, "Plantage : $error\n\n${error.stackTraceToString()}")
             previousHandler?.uncaughtException(thread, error)
         }

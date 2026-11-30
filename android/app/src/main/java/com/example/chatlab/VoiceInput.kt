@@ -49,6 +49,31 @@ import java.io.IOException
  * and no network is used. Partial words come while the person speaks; the final text goes into the search box.
  * If the model is missing, nothing is recognised and the person is told where to put it.
  */
+/**
+ * Vosk reads the microphone on a thread of its own, and throws "error reading audio buffer" from it when Android takes the
+ * microphone away (a call, another app, the screen locking) or when the recorder is released while it is being read. Nothing
+ * in the library catches it, so the whole app used to stop. The error is recognised here, written to the journal, and the
+ * dictation ends with a message instead.
+ */
+object VoiceAudioGuard {
+    private const val MESSAGE = "error reading audio buffer"
+
+    /** Called on the main thread when the microphone is lost; set while a dictation listens. */
+    @Volatile var onLost: (() -> Unit)? = null
+
+    fun isAudioReadError(error: Throwable): Boolean =
+        error is RuntimeException && error.message == MESSAGE &&
+            error.stackTrace.any { it.className.startsWith("org.vosk.") }
+
+    /** True if the error was the lost microphone: it has been dealt with, the app goes on. */
+    fun handle(error: Throwable): Boolean {
+        if (!isAudioReadError(error)) return false
+        val callback = onLost
+        if (callback != null) android.os.Handler(android.os.Looper.getMainLooper()).post { callback() }
+        return true
+    }
+}
+
 class OfflineDictation(private val context: Context) {
     private var model: Model? = null
     private var service: SpeechService? = null
@@ -87,6 +112,11 @@ class OfflineDictation(private val context: Context) {
         release()
         val speech = SpeechService(Recognizer(loaded, SAMPLE_RATE), SAMPLE_RATE)
         service = speech
+        VoiceAudioGuard.onLost = {
+            // The microphone is gone: the service is shut down and the person is told, as for any other error.
+            release()
+            onError("Le micro a été coupé. Touche-le pour réessayer.")
+        }
         speech.startListening(object : org.vosk.android.RecognitionListener {
             override fun onPartialResult(hypothesis: String?) {
                 text(hypothesis, "partial")?.let(onPartial)
@@ -120,8 +150,13 @@ class OfflineDictation(private val context: Context) {
     }
 
     fun release() {
-        service?.shutdown()
+        VoiceAudioGuard.onLost = null
+        val speech = service ?: return
         service = null
+        // The listening thread is stopped and joined before the recorder is released: releasing it while the thread reads
+        // is what makes the read fail.
+        runCatching { speech.stop() }
+        runCatching { speech.shutdown() }
     }
 
     /** The model folder of chatlab/models, copied into the app the first time: Vosk reads files, not documents. */
