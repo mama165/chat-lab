@@ -248,6 +248,14 @@ fun SearchScreen(
             correctionNote = null
         }
     }
+    // The words typed that stand for a folder ("pris par moi") are explained for a few seconds, under the field.
+    var explainNote by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(explainNote) {
+        if (explainNote != null) {
+            delay(EXPLAIN_NOTE_MS)
+            explainNote = null
+        }
+    }
     // The dictation is closed once: what the person changed by hand is learned, and the result goes to the journal.
     suspend fun closeVoice(session: VoiceSession, note: String) {
         if (!session.markClosed()) return
@@ -397,6 +405,7 @@ fun SearchScreen(
         listening && keyboardNote -> "⌨️ Tu corriges au clavier, l'écoute continue"
         listening && heard.isNotEmpty() -> "« $heard »"
         correctionNote != null -> "« ${correctionNote!!.first} » corrigé en « ${correctionNote!!.second} »"
+        explainNote != null -> explainNote
         listening -> "J'écoute…"
         else -> silenceNote ?: dictationNote
     }
@@ -540,6 +549,11 @@ fun SearchScreen(
     // the words typed.
     LaunchedEffect(searchTyped.folder) {
         if (searchTyped.folder != null) state.filters = state.filters.replacedByTypedFolder(searchTyped.folder)
+        // Said once the folder is understood, and only when the words are not already its name.
+        val found = TypedFolders.parse(searchQuery)
+        if (searchTyped.folder != null && found.word != null && TypedFolders.needsExplaining(found.word, searchTyped.folder)) {
+            explainNote = TypedFolders.explanation(found.word, searchTyped.folder)
+        }
     }
     LaunchedEffect(state.filters.origin) {
         state.query = queryAfterSheetFolder(state.query, state.filters.origin != Origin.ANY)
@@ -731,6 +745,10 @@ fun SearchScreen(
                 recents,
                 onPick = { state.query = it },
                 onRemove = { recents = RecentStore.remove(context, it) },
+                onClearAll = {
+                    RecentStore.clear(context)
+                    recents = emptyList()
+                },
             )
             Spacer(Modifier.height(18.dp))
         }
@@ -996,38 +1014,14 @@ private fun SearchField(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Recents(recents: List<String>, onPick: (String) -> Unit, onRemove: (String) -> Unit) {
+private fun Recents(recents: List<String>, onPick: (String) -> Unit, onRemove: (String) -> Unit, onClearAll: () -> Unit) {
     if (recents.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Récentes")
+        // « Tout effacer » empties the list at once; each pill has its own cross for one search.
+        SectionLabel("Récentes", right = "Tout effacer", onRight = onClearAll)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            recents.forEach { recent ->
-                // The same bubble and the same cross as the filters: the word and the cross are aligned on one line.
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
-                        .border(1.dp, Palette.Line, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // A long name ends with three dots, and the cross stays in place on the same line.
-                    Text(
-                        recent,
-                        fontSize = 14.sp,
-                        color = Palette.Ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 220.dp).clickable { onPick(recent) },
-                    )
-                    Text(
-                        "✕",
-                        fontSize = 12.sp,
-                        color = Palette.Ink,
-                        modifier = Modifier.clickable { onRemove(recent) },
-                    )
-                }
-            }
+            // The same pills as the filters: light blue, the label and its cross on one line.
+            recents.forEach { recent -> TypedDatePill(recent, onOpen = { onPick(recent) }, onRemove = { onRemove(recent) }) }
         }
     }
 }
@@ -1531,7 +1525,8 @@ private fun TypedDatePill(label: String, onOpen: () -> Unit, onRemove: () -> Uni
             fontWeight = FontWeight.Medium,
             color = Palette.Accent,
             maxLines = 1,
-            modifier = Modifier.clickable(onClick = onOpen),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 240.dp).clickable(onClick = onOpen),
         )
         Text(
             "✕",

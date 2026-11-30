@@ -25,6 +25,23 @@ object TypedFolders {
         return TypedFolder(null, tidy(text), null, null)
     }
 
+    /**
+     * Whether the words typed are worth explaining under the field: « pris par moi » is not the name of the folder it
+     * stands for, « caméra » or « captures d'écran » nearly is.
+     */
+    fun needsExplaining(word: String, origin: Origin): Boolean {
+        val said = TypedDates.fold(word).replace(Regex("\\s+"), " ").trim()
+        val names = when (origin) {
+            Origin.CAMERA -> setOf("camera")
+            Origin.SCREENSHOTS -> setOf("capture d'ecran", "captures d'ecran")
+            Origin.ANY -> emptySet()
+        }
+        return said !in names
+    }
+
+    /** The line shown under the field once the words are understood: « « pris par moi » compris comme 📷 Caméra ». */
+    fun explanation(word: String, origin: Origin): String = "« ${word.trim()} » compris comme ${FolderNames.chipLabel(origin)}"
+
     private fun tidy(text: String) = text.replace(Regex("\\s+"), " ").trim()
 
     /** The origin named, if the library has photos from there; null otherwise: then the words are left in the search. */
