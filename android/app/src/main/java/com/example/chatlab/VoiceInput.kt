@@ -59,7 +59,12 @@ class OfflineDictation(private val context: Context) {
      */
     suspend fun prepare(): String? = withContext(Dispatchers.IO) {
         try {
-            if (model == null) model = loadModel()
+            if (model == null) {
+                val before = VoiceJournal.mbNow()
+                val started = System.currentTimeMillis()
+                model = loadModel()
+                if (model != null) VoiceJournal.modelLoaded(context, System.currentTimeMillis() - started, before, ok = true)
+            }
             if (model == null) "Le modèle de dictée n'est pas dans chatlab/models." else null
         } catch (error: Exception) {
             "Le modèle de dictée ne se charge pas (${error.message ?: error.javaClass.simpleName})."
