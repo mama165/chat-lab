@@ -52,7 +52,7 @@ class FileKindAndDateTest {
 
     @Test
     fun todayChipLabelAndPresetOrder() {
-        assertEquals("Date · Aujourd'hui", Filters(date = DateFilter(DatePreset.TODAY)).chips(When(0L, utc)).single().label)
+        assertEquals("📅 Aujourd'hui", Filters(date = DateFilter(DatePreset.TODAY)).chips(When(0L, utc)).single().label)
         assertEquals(DatePreset.ALL, DatePreset.entries.first())
         assertEquals(DatePreset.TODAY, DatePreset.entries[1])
     }

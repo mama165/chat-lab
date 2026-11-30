@@ -61,9 +61,9 @@ val SheetDatePresets = listOf(
     DatePreset.LAST_12M,
 )
 
-/** The value shown after a category's name once it is set, "" if it is not: "Date · 7 derniers jours". */
+/** The value shown after a category's name once it is set, "" if it is not: "Lieu · Intérieur". */
 fun sheetValue(category: SheetCategory, filters: Filters): String {
-    val prefix = "${category.label} · "
+    val prefix = if (category == SheetCategory.DATE) DATE_PREFIX else "${category.label} · "
     return filters.chips().firstOrNull { it.label.startsWith(prefix) }?.label?.removePrefix(prefix) ?: ""
 }
 
