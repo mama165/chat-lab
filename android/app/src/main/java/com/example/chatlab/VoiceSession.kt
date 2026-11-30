@@ -15,6 +15,9 @@ class VoiceSession(
     private val nativeMb: () -> Long,
     private val processMb: () -> Long,
     private val now: () -> Long = System::currentTimeMillis,
+    /** The text model's encodings so far, and whether it is in memory: its load and first call weigh hundreds of MB. */
+    private val encodes: () -> Int = { 0 },
+    private val textModelLoaded: () -> Boolean = { false },
 ) {
     private val startedAt = now()
     private val nativeAtStart = nativeMb()
@@ -28,12 +31,34 @@ class VoiceSession(
     private var finalText = ""
     private var nativeAtEnd = nativeAtStart
     private var found: Int? = null
+    private val encodesAtStart = encodes()
+    private val textLoadedAtStart = textModelLoaded()
+    private var lastText = ""
+    private var quietPeak = nativeAtStart
+    private val timeline = mutableListOf<Triple<Long, Long, Int>>()
 
     /** A sample of the memory, taken at each event of the dictation: the highest values are kept. */
+    @Synchronized
     private fun sample() {
-        nativePeak = maxOf(nativePeak, nativeMb())
+        val native = nativeMb()
+        val calls = encodes() - encodesAtStart
+        nativePeak = maxOf(nativePeak, native)
         processPeak = maxOf(processPeak, processMb())
+        // Without any call of the text model since the start, what the memory does belongs to the dictation alone.
+        if (calls == 0 && textLoadedAtStart) quietPeak = maxOf(quietPeak, native)
+        // One line of the timeline: when, the native memory, the text model's calls. At most 60, one every second or so.
+        if (timeline.size < MAX_POINTS) timeline += Triple(now() - startedAt, native, calls)
     }
+
+    /** A measure taken on a timer while the microphone is open, so that the memory is seen even when nothing is said. */
+    fun tick() = sample()
+
+    /** The text of the search box, as long as it is not blank: the last one seen is what the dictation led to. */
+    fun text(current: String) {
+        if (current.isNotBlank()) lastText = current
+    }
+
+    val lastQuery: String get() = lastText
 
     fun partial() {
         partials++
@@ -51,7 +76,9 @@ class VoiceSession(
         sample()
         endedAt = now()
         endReason = reason
-        finalText = text
+        // The box can be empty at the end (the person cleared it, or left the screen): the last text seen counts then.
+        if (text.isNotBlank()) lastText = text
+        finalText = lastText
         nativeAtEnd = nativeMb()
     }
 
@@ -83,6 +110,17 @@ class VoiceSession(
             .put("nativeEndMb", nativeAtEnd)
             .put("nativeGrowthMb", nativeAtEnd - nativeAtStart)
             .put("processPeakMb", processPeak)
+            // The dictation's own weight: only when the text model was already loaded and was not called meanwhile.
+            .put("textModelLoadedAtStart", textLoadedAtStart)
+            .put("textEncodes", encodes() - encodesAtStart)
+            .put("nativeQuietGrowthMb", if (textLoadedAtStart) quietPeak - nativeAtStart else -1L)
+            .put("timeline", org.json.JSONArray().also { array ->
+                timeline.forEach { (ms, native, calls) -> array.put(org.json.JSONArray().put(ms).put(native).put(calls)) }
+            })
+    }
+
+    private companion object {
+        const val MAX_POINTS = 60
     }
 
     private fun words(text: String) = VoiceRelevance.words(text)
@@ -120,10 +158,19 @@ object VoiceJournal {
         return info.totalPss / 1024L
     }
 
-    fun newSession(): VoiceSession = VoiceSession(::mb, ::processMb)
+    fun newSession(): VoiceSession =
+        VoiceSession(::mb, ::processMb, encodes = TextModels::encodeCount, textModelLoaded = TextModels::isLoaded)
+
+    private fun nativePssMb(): Long {
+        val info = android.os.Debug.MemoryInfo()
+        android.os.Debug.getMemoryInfo(info)
+        return info.nativePss / 1024L
+    }
+
+    fun nativePssNow(): Long = nativePssMb()
 
     /** The model read from the folder and loaded: how long, and the native memory it added. */
-    fun modelLoaded(context: Context, ms: Long, nativeBeforeMb: Long, ok: Boolean) {
+    fun modelLoaded(context: Context, ms: Long, nativeBeforeMb: Long, ok: Boolean, pssBeforeMb: Long = -1L) {
         Diagnostics.event(
             context,
             "voiceModelLoad",
@@ -133,19 +180,27 @@ object VoiceJournal {
                 .put("nativeBeforeMb", nativeBeforeMb)
                 .put("nativeAfterMb", mb())
                 .put("addedMb", (mb() - nativeBeforeMb).coerceAtLeast(0L))
-                .put("processMb", processMb()),
+                .put("processMb", processMb())
+                // The same, as Android counts it for the process (what the memory screen shows), and whether the text
+                // model was in memory: while it loads, the native heap grows for another reason than Vosk.
+                .put("nativePssBeforeMb", pssBeforeMb)
+                .put("nativePssAfterMb", nativePssMb())
+                .put("textModelLoaded", TextModels.isLoaded())
+                .put("textEncodes", TextModels.encodeCount()),
         )
     }
 
     fun mbNow(): Long = mb()
 
     /** The search the dictation led to: the final text, the photos found, and the signs of the relevance. */
-    fun writeResult(context: Context, session: VoiceSession, query: String) {
+    fun writeResult(context: Context, session: VoiceSession, query: String, note: String = "") {
         Diagnostics.event(
             context,
             "voiceResult",
             JSONObject()
                 .put("query", query)
+                .put("lastDictatedText", session.lastQuery)
+                .put("note", note)
                 .put("found", session.summary().getInt("found"))
                 .put("keptPercent", session.summary().getInt("keptPercent"))
                 .put("editedByHand", session.summary().getBoolean("editedByHand")),

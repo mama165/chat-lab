@@ -242,6 +242,15 @@ fun SearchScreen(
         scope.launch(Dispatchers.IO) { VoiceJournal.write(context, session) }
     }
     DisposableEffect(Unit) { onDispose { dictation.release() } }
+    // While the microphone is open, the text of the box is followed (the last one is what the dictation led to), and
+    // the memory is measured every second, in the background.
+    LaunchedEffect(state.query, listening) { if (listening) voice?.text(state.query) }
+    LaunchedEffect(listening) {
+        while (listening) {
+            withContext(Dispatchers.Default) { voice?.tick() }
+            delay(1000)
+        }
+    }
     // Only the search on top listens, and only while the app is in front: the microphone is never left open behind.
     LaunchedEffect(onTop) {
         if (!onTop) {
@@ -276,6 +285,10 @@ fun SearchScreen(
             heardAnything = false
             dictated = state.query
             stopReason = "end"
+            // The dictation before this one is closed in the journal even if its search never settled.
+            voiceAwaiting?.let { old ->
+                scope.launch(Dispatchers.IO) { VoiceJournal.writeResult(context, old, state.query, "superseded") }
+            }
             voice = VoiceJournal.newSession()
             voiceAwaiting = null
             dictation.start(
@@ -492,7 +505,14 @@ fun SearchScreen(
     // photos goes to the journal with the relevance signs (words kept as heard, words corrected by hand).
     LaunchedEffect(voiceAwaiting, listening, loading, waiting, outcome.total, queryKey) {
         val session = voiceAwaiting ?: return@LaunchedEffect
-        if (listening || loading || waiting != Waiting.NONE || query.isBlank()) return@LaunchedEffect
+        if (listening) return@LaunchedEffect
+        // The box was emptied or left: the result cannot be measured, but the dictation is still closed in the journal.
+        if (query.isBlank()) {
+            voiceAwaiting = null
+            withContext(Dispatchers.IO) { VoiceJournal.writeResult(context, session, "", "boxEmpty") }
+            return@LaunchedEffect
+        }
+        if (loading || waiting != Waiting.NONE) return@LaunchedEffect
         delay(EMPTY_MESSAGE_DELAY_MS + 400L)
         session.result(outcome.total)
         voiceAwaiting = null

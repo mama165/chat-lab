@@ -85,4 +85,52 @@ class VoiceSessionTest {
         assertEquals(2, VoiceRelevance.kept("la la plage", "plage la"))
         assertEquals(3, VoiceRelevance.kept("la la plage", "la plage la"))
     }
+
+    @Test
+    fun theLastTextSeenCountsWhenTheBoxIsEmptyAtTheEnd() {
+        val s = session()
+        s.phrase("gaufre novembre")
+        s.text("gaufre novembre")
+        s.text("")
+        s.end("leave", "")
+        val json = s.summary()
+        assertEquals("gaufre novembre", json.getString("finalText"))
+        assertEquals(100, json.getInt("keptPercent"))
+        assertFalse(json.getBoolean("editedByHand"))
+        assertEquals("gaufre novembre", s.lastQuery)
+    }
+
+    @Test
+    fun quietGrowthIgnoresTheMomentsWhenTheTextModelWasCalled() {
+        var calls = 0
+        val s = VoiceSession({ native }, { process }, { clock }, encodes = { calls }, textModelLoaded = { true })
+        native = 840
+        s.tick()
+        calls = 1
+        native = 1_350
+        s.tick()
+        s.end("stop", "gaufre")
+        val json = s.summary()
+        assertEquals(550L, json.getLong("nativeGrowthMb").coerceAtMost(550L))
+        assertEquals(40L, json.getLong("nativeQuietGrowthMb"))
+        assertEquals(1, json.getInt("textEncodes"))
+        assertTrue(json.getBoolean("textModelLoadedAtStart"))
+    }
+
+    @Test
+    fun quietGrowthIsUnknownWhenTheTextModelWasLoadingAtTheStart() {
+        val s = session()
+        s.tick()
+        s.end("stop", "")
+        assertEquals(-1L, s.summary().getLong("nativeQuietGrowthMb"))
+    }
+
+    @Test
+    fun theTimelineHasAPointPerMeasureAndIsBounded() {
+        val s = session()
+        repeat(100) { clock += 1_000; s.tick() }
+        val timeline = s.summary().getJSONArray("timeline")
+        assertEquals(60, timeline.length())
+        assertEquals(3, timeline.getJSONArray(0).length())
+    }
 }
