@@ -238,7 +238,7 @@ fun SearchScreen(
     // The place is chosen, but does not filter the results yet: see Filters.withoutPlace.
     val resultFilters = state.filters.withoutPlace()
     // A date typed in the box ("hier", "26 novembre 2026") filters the results; the rest is what gets compared.
-    val typed = remember(query, time) { TypedDates.parse(query, time) }
+    val typed = remember(query, time) { TypedQuery.parse(query, time) }
     val gridState = state.gridState
 
     // A new search or other filters start again from the beginning: neither photos less close, nor selection.
@@ -333,8 +333,8 @@ fun SearchScreen(
         searchQuery = query
     }
     val searchKey = searchQuery.trim().lowercase()
-    val searchTyped = remember(searchQuery, time) { TypedDates.parse(searchQuery, time) }
-    val searchFilters = resultFilters.withTypedDate(searchTyped.range)
+    val searchTyped = remember(searchQuery, time) { TypedQuery.parse(searchQuery, time) }
+    val searchFilters = resultFilters.withTypedDate(searchTyped.range).withTypedPeople(searchTyped.people)
     // A date typed replaces the date chosen before, for good: removing the words later restores no date.
     LaunchedEffect(searchTyped.range) {
         if (searchTyped.range != null) state.filters = state.filters.replacedByTyped(searchTyped.range)
@@ -342,6 +342,13 @@ fun SearchScreen(
     // A date chosen in the sheet replaces the one typed: its words leave the search box.
     LaunchedEffect(state.filters.date) {
         state.query = queryAfterSheetDate(state.query, state.filters.date.isActive, time)
+    }
+    // The same for the people: typed, they replace the ones chosen before; chosen, they replace the ones typed.
+    LaunchedEffect(searchTyped.people) {
+        if (searchTyped.people != null) state.filters = state.filters.replacedByTypedPeople(searchTyped.people)
+    }
+    LaunchedEffect(state.filters.people) {
+        state.query = queryAfterSheetPeople(state.query, state.filters.people != People.ANY)
     }
     val outcome by produceState(state.lastOutcome, entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time) {
         value = withContext(Dispatchers.Default) {
@@ -381,7 +388,7 @@ fun SearchScreen(
             onSettings = onSettings,
             onFilters = onFilters,
             // A date typed in the search box counts as a filter, in place of the date of the sheet.
-            filtersCount = state.filters.withTypedDate(searchTyped.range).activeCount,
+            filtersCount = state.filters.withTypedDate(searchTyped.range).withTypedPeople(searchTyped.people).activeCount,
             subtitle = null,
         )
         Spacer(Modifier.height(12.dp))
@@ -419,17 +426,30 @@ fun SearchScreen(
         // A date typed in the search box is shown as a filter too; its cross takes the words of the date out of the search.
         // The calendar icon, the date, then the word typed in brackets when it is a word ("hier"), not a date written out.
         val typedLabel = searchTyped.range?.let {
-            val word = searchTyped.word?.takeIf { w -> w.none { c -> c.isDigit() } }
+            val word = searchTyped.dateWord?.takeIf { w -> w.none { c -> c.isDigit() } }
             "📅 " + Dates.filterRangeLabel(it.from, it.to, time.today) + (word?.let { w -> " ($w)" } ?: "")
         }
-        if (chips.isNotEmpty() || typedLabel != null) {
+        // The people typed are shown too: a tap makes them a filter of the sheet and opens it on the people.
+        val typedPeopleLabel = searchTyped.people?.let { "$PEOPLE_ICON ${it.label}" }
+        if (chips.isNotEmpty() || typedLabel != null || typedPeopleLabel != null) {
             Text("Filtres", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
             Spacer(Modifier.height(8.dp))
             if (typedLabel != null) {
                 TypedDatePill(
                     typedLabel,
                     onOpen = { state.openSheet(SheetCategory.DATE, calendar = true, range = searchTyped.range) },
-                    onRemove = { state.query = searchTyped.rest },
+                    onRemove = { state.query = TypedDates.parse(state.query, time).rest },
+                )
+                if (chips.isNotEmpty() || typedPeopleLabel != null) Spacer(Modifier.height(8.dp))
+            }
+            if (typedPeopleLabel != null) {
+                TypedDatePill(
+                    typedPeopleLabel,
+                    onOpen = {
+                        state.filters = state.filters.copy(people = searchTyped.people ?: People.ANY)
+                        state.openSheet(SheetCategory.PEOPLE)
+                    },
+                    onRemove = { state.query = TypedPeoples.parse(state.query).rest },
                 )
                 if (chips.isNotEmpty()) Spacer(Modifier.height(8.dp))
             }
