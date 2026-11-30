@@ -44,6 +44,16 @@ object TypedDates {
     private val DAY_MONTH = Regex("(?<![a-z0-9])(\\d{1,2})\\s+($MONTH)\\.?(?:\\s+(\\d{4}))?(?![a-z0-9])")
     private val MONTH_YEAR = Regex("(?<![a-z0-9])($MONTH)\\.?\\s+(\\d{4})(?![a-z0-9])")
 
+    /** A month alone, written in full ("novembre", "en novembre"): the abbreviations are left alone, they are too ambiguous. */
+    private const val BEFORE_MONTH = "(?<![a-z0-9])(?:au mois de|en|de|durant|pendant)\\s+"
+    private val MONTH_ALONE = Regex(
+        "(?:$BEFORE_MONTH)?(?<![a-z0-9])(?<![0-9]\\s)(?<![0-9])" +
+            "(janvier|fevrier|avril|juin|juillet|aout|septembre|octobre|novembre|decembre)(?![a-z0-9])",
+    )
+
+    /** "mars" and "mai" are also common words ("mars rouge"): they are a month only after "en", "de"... */
+    private val MONTH_AMBIGUOUS = Regex("$BEFORE_MONTH(mars|mai)(?![a-z0-9])")
+
     /** Open ends of "avant" and "après": far enough to hold any photo. */
     private val EARLIEST = SimpleDate(1970, 1, 1)
     private val LATEST = SimpleDate(2100, 12, 31)
@@ -93,6 +103,12 @@ object TypedDates {
             val number = MONTHS.getValue(month)
             val y = year.toInt()
             claim(match, DateRange(SimpleDate(y, number, 1), SimpleDate(y, number, SimpleDate.daysIn(y, number))))
+        }
+        // A month alone: the whole month of this year, or of last year when this year's month is still to come.
+        for (match in MONTH_ALONE.findAll(folded) + MONTH_AMBIGUOUS.findAll(folded)) {
+            val number = MONTHS.getValue(match.groupValues[1])
+            val first = yearFor(number, 1, null, time) ?: continue
+            claim(match, DateRange(first, SimpleDate(first.year, number, SimpleDate.daysIn(first.year, number))))
         }
 
         val rest = buildString {
