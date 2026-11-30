@@ -31,14 +31,14 @@ data class TypedQuery(
     val peopleWord: String?,
     val rest: String,
     /** The folder named ("pris par moi" → Camera), as the library calls it only once resolved; see [TypedFolders]. */
-    val folder: String? = null,
+    val folder: Origin? = null,
 ) {
     companion object {
         /**
          * [folders] are the folders of the library: a folder named in the text counts only if the library has it, with the
          * name it gives it. Without them (null), the name is taken as it is read.
          */
-        fun parse(text: String, time: When, folders: Collection<String>? = null): TypedQuery {
+        fun parse(text: String, time: When, folders: Collection<Origin>? = null): TypedQuery {
             val read = TypedFolders.parse(text)
             val named = if (folders == null) read else {
                 val resolved = TypedFolders.resolve(read.folder, folders)

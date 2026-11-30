@@ -505,8 +505,8 @@ fun SearchScreen(
     }
     val searchKey = searchQuery.trim().lowercase()
     // The folders of the library: « pris par moi » and « capture d'écran » count only if the library has the folder.
-    val folderNames = remember(entries) { FilterOptions.folders(entries).map { it.name } }
-    val searchTyped = remember(searchQuery, time, folderNames) { TypedQuery.parse(searchQuery, time, folderNames) }
+    val origins = remember(entries) { entries.map { Origin.of(it) }.toSet() }
+    val searchTyped = remember(searchQuery, time, origins) { TypedQuery.parse(searchQuery, time, origins) }
     val searchFilters = resultFilters.withTypedDate(searchTyped.range).withTypedPeople(searchTyped.people)
         .withTypedFolder(searchTyped.folder)
     // A date typed replaces the date chosen before, for good: removing the words later restores no date.
@@ -529,8 +529,8 @@ fun SearchScreen(
     LaunchedEffect(searchTyped.folder) {
         if (searchTyped.folder != null) state.filters = state.filters.replacedByTypedFolder(searchTyped.folder)
     }
-    LaunchedEffect(state.filters.folders) {
-        state.query = queryAfterSheetFolder(state.query, state.filters.folders.isNotEmpty())
+    LaunchedEffect(state.filters.origin) {
+        state.query = queryAfterSheetFolder(state.query, state.filters.origin != Origin.ANY)
     }
     val outcome by produceState(state.lastOutcome, entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time) {
         value = withContext(Dispatchers.Default) {
@@ -606,7 +606,7 @@ fun SearchScreen(
             value = query,
             onChange = { state.query = it },
             lit = TypedFolders.parse(query).let { found ->
-                if (TypedFolders.resolve(found.folder, folderNames) != null) found.range else null
+                if (TypedFolders.resolve(found.folder, origins) != null) found.range else null
             },
             onSearch = {
                 focus.clearFocus()
@@ -644,14 +644,41 @@ fun SearchScreen(
             },
         )
         // « Seulement mes photos »: offered when the results mix the camera with other folders.
-        val cameraName = remember(folderNames) { folderNames.firstOrNull { FolderNames.isCamera(it) } }
-        val others = outcome.close.filter { !FolderNames.isCamera(it.entry.folder) }
-        val onlyScreens = others.isNotEmpty() && others.all { FolderNames.isScreenshots(it.entry.folder) }
-        val bubbleWanted = cameraName != null && !listening && !loading && waiting == Waiting.NONE && query.isNotBlank() &&
-            state.filters.folders.isEmpty() && searchTyped.folder == null && others.isNotEmpty()
+        val hasCamera = Origin.CAMERA in origins
+        val others = outcome.close.filter { Origin.of(it.entry) != Origin.CAMERA }
+        val onlyScreens = others.isNotEmpty() && others.all { Origin.of(it.entry) == Origin.SCREENSHOTS }
+        val bubbleWanted = hasCamera && !listening && !loading && waiting == Waiting.NONE && query.isNotBlank() &&
+            state.filters.origin == Origin.ANY && searchTyped.folder == null && others.isNotEmpty()
         var bubbleShown by remember { mutableStateOf(false) }
         // After a short pause of the typing the bubble pops in; it goes by itself after a few seconds, once per search.
-        LaunchedEffect(queryKey, bubbleWanted, others.size) {
+        // The journal says, for each search, why the bubble is offered or not: what the library holds by origin and by
+        // folder, how many results are from elsewhere, and which condition stops it.
+        LaunchedEffect(queryKey, bubbleWanted, others.size, waiting, loading) {
+            if (query.isNotBlank() && !loading && waiting == Waiting.NONE) {
+                val reasons = listOfNotNull(
+                    "noCamera".takeIf { !hasCamera },
+                    "listening".takeIf { listening },
+                    "originFilter".takeIf { state.filters.origin != Origin.ANY },
+                    "typedFolder".takeIf { searchTyped.folder != null },
+                    "nothingElse".takeIf { others.isEmpty() },
+                )
+                withContext(Dispatchers.IO) {
+                    Diagnostics.event(
+                        context,
+                        "bubbleCheck",
+                        JSONObject()
+                            .put("offered", bubbleWanted)
+                            .put("blockedBy", org.json.JSONArray(reasons))
+                            .put("results", outcome.close.size)
+                            .put("fromElsewhere", others.size)
+                            .put("libraryCamera", entries.count { Origin.of(it) == Origin.CAMERA })
+                            .put("libraryScreenshots", entries.count { Origin.of(it) == Origin.SCREENSHOTS })
+                            .put("libraryTotal", entries.size)
+                            .put("folders", org.json.JSONArray(entries.map { it.folder }.distinct().take(8)))
+                            .put("sampleAddress", entries.firstOrNull()?.let { it.source.ifBlank { it.path } }?.takeLast(80).orEmpty()),
+                    )
+                }
+            }
             bubbleShown = false
             if (bubbleWanted) {
                 delay(BUBBLE_DELAY_MS)
@@ -677,7 +704,7 @@ fun SearchScreen(
                 screenshots = onlyScreens,
                 onTap = {
                     bubbleShown = false
-                    if (cameraName != null) state.filters = state.filters.copy(folders = setOf(cameraName))
+                    state.filters = state.filters.copy(origin = Origin.CAMERA)
                 },
             )
         }
@@ -1124,7 +1151,7 @@ private fun ResultTile(
                 .clip(RoundedCornerShape(16.dp)),
         )
         // Where the photo comes from: a camera, or a screen for the screenshots.
-        FolderBadge(entry.folder, Modifier.align(Alignment.BottomStart).padding(8.dp))
+        FolderBadge(Origin.of(entry), Modifier.align(Alignment.BottomStart).padding(8.dp))
         if (infoShown) {
             ResultInfo(
                 entry = entry,

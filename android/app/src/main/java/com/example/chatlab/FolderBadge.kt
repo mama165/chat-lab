@@ -28,9 +28,9 @@ import com.example.chatlab.ui.Palette
  * have no disc.
  */
 @Composable
-fun FolderBadge(folder: String, modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    val camera = FolderNames.isCamera(folder)
-    val screenshot = FolderNames.isScreenshots(folder)
+fun FolderBadge(origin: Origin, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+    val camera = origin == Origin.CAMERA
+    val screenshot = origin == Origin.SCREENSHOTS
     if (!camera && !screenshot) return
     Box(
         modifier = modifier
