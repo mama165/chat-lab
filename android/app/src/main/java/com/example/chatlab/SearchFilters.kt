@@ -107,6 +107,9 @@ enum class Resemblance(val label: String, val floor: Float) {
 }
 
 /** A label of an active filter, and the filters we get by removing it. */
+/** The start of a date pill: the calendar icon, then the dates ("📅 30 nov. 2026 (hier)"). */
+const val DATE_PREFIX = "📅 "
+
 /** A filter shown as a pill. [category] is the sheet category it opens on, null when the sheet has none for it. */
 data class FilterChip(val label: String, val without: Filters, val category: SheetCategory? = null)
 
@@ -136,7 +139,7 @@ data class Filters(
      * [time] is used to write the dates chosen (the year appears only if it is not the current one)).
      */
     fun chips(time: When = WHEN_UNKNOWN): List<FilterChip> = buildList {
-        if (date.isActive) add(FilterChip("Date · ${dateLabel(time)}", copy(date = DateFilter()), SheetCategory.DATE))
+        if (date.isActive) add(FilterChip("$DATE_PREFIX${dateLabel(time)}", copy(date = DateFilter()), SheetCategory.DATE))
         if (place != Place.ALL) add(FilterChip("Lieu · ${placeLabel(place)}", copy(place = Place.ALL), SheetCategory.PLACE))
         if (people != People.ANY) add(FilterChip("Personnes · ${people.label}", copy(people = People.ANY), SheetCategory.PEOPLE))
         if (closeUp) add(FilterChip("Gros plan", copy(closeUp = false)))
