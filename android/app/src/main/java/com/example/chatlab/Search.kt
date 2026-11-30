@@ -68,6 +68,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -122,6 +123,7 @@ import com.example.chatlab.ui.glow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
@@ -195,39 +197,88 @@ fun SearchScreen(
     onSettings: () -> Unit,
     onFilters: () -> Unit,
     modifier: Modifier = Modifier,
+    onTop: Boolean = true,
 ) {
     val progress by AnalysisProgress.state.collectAsState()
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    // The dictation: the words heard are shown under the field while listening, and the final text goes in the box,
-    // which starts the search. Partial words do not search: each search calls the text model.
+    // The dictation: the box is the text. Each phrase heard is added at its end, so that what the person types
+    // meanwhile is kept, and the listening goes on. The words being heard show under the field. Partial words do not
+    // search: each search calls the text model.
     val dictation = remember { OfflineDictation(context) }
+    val scope = rememberCoroutineScope()
     var listening by remember { mutableStateOf(false) }
-    var dictationMessage by remember { mutableStateOf<String?>(null) }
+    var preparing by remember { mutableStateOf(false) }
+    var heard by remember { mutableStateOf("") }
+    var heardAnything by remember { mutableStateOf(false) }
+    var dictationNote by remember { mutableStateOf<String?>(null) }
+    var keyboardNote by remember { mutableStateOf(false) }
+    var dictated by remember { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { dictation.release() } }
+    // Only the search on top listens, and only while the app is in front: the microphone is never left open behind.
+    LaunchedEffect(onTop) { if (!onTop) dictation.stop() }
+    DisposableEffect(context) {
+        val lifecycle = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) dictation.stop()
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
+    }
     fun startDictation() {
-        listening = true
-        dictationMessage = "J'écoute…"
-        focus.clearFocus()
-        dictation.start(
-            onPartial = { dictationMessage = "« $it »" },
-            onFinal = { text ->
-                listening = false
-                if (text.isNotEmpty()) {
-                    state.query = text
-                    dictationMessage = null
-                } else {
-                    dictationMessage = "Je n'ai rien entendu, réessaie."
-                }
-            },
-            onError = {
-                listening = false
-                dictationMessage = it
-            },
-        )
+        scope.launch {
+            preparing = true
+            dictationNote = null
+            val problem = dictation.prepare()
+            preparing = false
+            if (problem != null) {
+                dictationNote = problem
+                return@launch
+            }
+            listening = true
+            heard = ""
+            heardAnything = false
+            dictated = state.query
+            dictation.start(
+                onPartial = { heard = it },
+                onSegment = { phrase ->
+                    heard = ""
+                    heardAnything = true
+                    val next = DictationText.append(state.query, DictationText.normalize(phrase))
+                    dictated = next
+                    state.query = next
+                },
+                onEnd = {
+                    listening = false
+                    heard = ""
+                    if (!heardAnything) dictationNote = "Je n'ai rien entendu, réessaie."
+                },
+                onError = {
+                    listening = false
+                    heard = ""
+                    dictationNote = it
+                },
+            )
+        }
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startDictation() else dictationMessage = "Autorise le micro pour dicter la recherche."
+        if (granted) startDictation() else dictationNote = "Autorise le micro pour dicter la recherche."
+    }
+    // A change of the box that the dictation did not make is a correction with the keyboard: the message says that
+    // the listening goes on, then goes back to the words heard.
+    LaunchedEffect(state.query) {
+        if (listening && state.query != dictated) {
+            keyboardNote = true
+            delay(3500)
+            keyboardNote = false
+        }
+    }
+    val dictationMessage = when {
+        preparing -> "Chargement de la dictée…"
+        listening && keyboardNote -> "⌨️ Tu corriges au clavier, l'écoute continue"
+        listening && heard.isNotEmpty() -> "« $heard »"
+        listening -> "J'écoute…"
+        else -> dictationNote
     }
     val query = state.query
     val queryKey = query.trim().lowercase()
@@ -402,7 +453,9 @@ fun SearchScreen(
             listening = listening,
             message = dictationMessage,
             onMic = {
-                if (listening) {
+                if (preparing) {
+                    // The model is being loaded: nothing to do yet.
+                } else if (listening) {
                     dictation.stop()
                 } else if (OfflineDictation.hasPermission(context)) {
                     startDictation()
