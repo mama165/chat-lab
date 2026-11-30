@@ -8,6 +8,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.example.chatlab.ui.SwitchRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,7 +104,7 @@ fun categoryIcon(category: SheetCategory, filters: Filters): String = when (cate
 
 /**
  * The filter sheet: it rises from the bottom edge, over the search, the analysis and the tabs.
- * Its chips choose the category shown below; each choice applies at once, "Appliquer" closes it.
+ * Its tabs choose the category shown below; each choice applies at once, the button « Voir N résultats » closes it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -140,25 +146,24 @@ fun BoxScope.FilterSheet(
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                FlowRow(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SheetCategory.entries.forEach { item ->
-                        val value = sheetValue(item, filters)
-                        CategoryPill(
-                            label = if (value.isEmpty()) item.label else "${categoryIcon(item, filters)} ${item.label} · $value",
-                            selected = item == category,
-                            applied = value.isNotEmpty(),
-                            onClick = { category = item },
-                        )
-                    }
+            // The title, « Réinitialiser » (all the filters off) and the cross.
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Filtres", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, modifier = Modifier.weight(1f))
+                if (!filters.isDefault) {
+                    Text(
+                        "Réinitialiser",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Palette.Accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { state.filters = Filters() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    )
                 }
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(36.dp)
                         .clickable(onClick = onClose)
                         .semantics { contentDescription = "Fermer les filtres" },
                     contentAlignment = Alignment.Center,
@@ -166,82 +171,54 @@ fun BoxScope.FilterSheet(
                     Text("✕", fontSize = 16.sp, color = Palette.Ink)
                 }
             }
+            // Underlined tabs, a dot after the ones that have a value.
+            Row(modifier = Modifier.fillMaxWidth().drawBehind {
+                drawLine(Palette.Line, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
+            }, horizontalArrangement = Arrangement.SpaceBetween) {
+                SheetCategory.entries.forEach { item ->
+                    SheetTab(item.label, selected = item == category, hasValue = sheetValue(item, filters).isNotEmpty()) { category = item }
+                }
+            }
 
             Crossfade(targetState = category, label = "filtre") { shown ->
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().heightIn(min = 250.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (shown) {
-                        SheetCategory.FOLDER -> {
-                            // Where the photos were taken (read from their address), then the folders of the library.
-                            Text(
-                                "Où tes photos ont été prises, puis les dossiers de la bibliothèque",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Palette.Muted,
-                                modifier = Modifier.padding(bottom = 4.dp),
-                            )
-                            val origins = remember(entries) { entries.map { Origin.of(it) }.groupingBy { it }.eachCount() }
-                            val folders = remember(entries) { FilterOptions.folders(entries) }
-                            listOf(Origin.CAMERA, Origin.SCREENSHOTS).forEach { origin ->
-                                val count = origins[origin] ?: 0
-                                if (count > 0 || filters.origin == origin) {
-                                    SheetRow(
-                                        label = "${FolderNames.chipLabel(origin)} · $count",
-                                        selected = filters.origin == origin,
-                                        onClick = {
-                                            state.filters = filters.copy(origin = if (filters.origin == origin) Origin.ANY else origin)
-                                        },
-                                    )
-                                }
-                            }
-                            folders.forEach { option ->
-                                SheetRow(
-                                    label = "${option.name} · ${option.count}",
-                                    selected = option.name in filters.folders,
-                                    onClick = { state.filters = filters.copy(folders = filters.folders.toggled(option.name)) },
-                                )
-                            }
-                        }
+                        SheetCategory.FOLDER -> FolderChoices(state, entries)
                         SheetCategory.DATE -> if (calendarOpen) {
                             SheetCalendar(state, entries, onBack = { calendarOpen = false })
                         } else {
-                            SheetDatePresets.forEach { preset ->
-                                SheetRow(
-                                    label = preset.label,
-                                    selected = filters.date.range == null && filters.date.preset == preset,
-                                    onClick = { state.filters = filters.copy(date = DateFilter(preset)) },
-                                )
-                            }
-                            SheetRow(
-                                label = "Choisir des dates",
-                                selected = filters.date.range != null,
-                                chevron = true,
-                                onClick = { calendarOpen = true },
-                            )
+                            DateChoices(state, onCalendar = { calendarOpen = true })
                         }
-                        SheetCategory.PLACE -> {
-                            SheetRow(
+                        SheetCategory.PLACE -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ChoiceTile(
+                                icon = { Text("🏠", fontSize = 22.sp) },
                                 label = "Intérieur",
+                                sub = "${entries.count { it.indoor == true }} photos",
                                 selected = filters.place == Place.INDOOR,
-                                onClick = { state.filters = filters.copy(place = toggledPlace(filters.place, Place.INDOOR)) },
-                            )
-                            SheetRow(
+                                modifier = Modifier.weight(1f),
+                            ) { state.filters = filters.copy(place = toggledPlace(filters.place, Place.INDOOR)) }
+                            ChoiceTile(
+                                icon = { Text("🌳", fontSize = 22.sp) },
                                 label = "Extérieur",
+                                sub = "${entries.count { it.indoor == false }} photos",
                                 selected = filters.place == Place.OUTDOOR,
-                                onClick = { state.filters = filters.copy(place = toggledPlace(filters.place, Place.OUTDOOR)) },
-                            )
+                                modifier = Modifier.weight(1f),
+                            ) { state.filters = filters.copy(place = toggledPlace(filters.place, Place.OUTDOOR)) }
                         }
-                        SheetCategory.PEOPLE -> People.entries.forEach { people ->
-                            SheetRow(
-                                label = people.label,
-                                selected = filters.people == people,
-                                onClick = { state.filters = filters.copy(people = people) },
-                            )
+                        SheetCategory.PEOPLE -> {
+                            SheetSegments(People.entries, filters.people, { it.label }) { state.filters = filters.copy(people = it) }
+                            SwitchRow(
+                                "Visage en gros plan",
+                                "Portraits : un visage occupe une bonne part de la photo",
+                                filters.closeUp,
+                            ) { state.filters = filters.copy(closeUp = it) }
                         }
-                        SheetCategory.TYPE -> FileKind.entries.forEach { kind ->
-                            SheetRow(
-                                label = kind.label,
-                                selected = filters.kind == kind,
-                                onClick = { state.filters = filters.copy(kind = kind) },
+                        SheetCategory.TYPE -> {
+                            SheetSegments(FileKind.entries, filters.kind, { it.label }) { state.filters = filters.copy(kind = it) }
+                            Text(
+                                "Seuls les types trouvés dans tes photos et que l'application sait lire.",
+                                fontSize = 12.sp,
+                                color = Palette.Muted,
                             )
                         }
                     }
@@ -249,7 +226,16 @@ fun BoxScope.FilterSheet(
             }
 
             Spacer(Modifier.height(4.dp))
-            PrimaryButton("Appliquer", onClick = onClose)
+            // One button, with the number of photos the filters give: it closes the sheet.
+            val found = state.lastOutcome.close.size
+            PrimaryButton(
+                when (found) {
+                    0 -> "Aucun résultat"
+                    1 -> "Voir 1 résultat"
+                    else -> "Voir $found résultats"
+                },
+                onClick = onClose,
+            )
         }
     }
 }
@@ -376,46 +362,192 @@ private fun SheetDay(cell: CalendarCell, selection: DateSelection, modifier: Mod
 /** Tapping the place chosen again removes it. */
 fun toggledPlace(current: Place, tapped: Place): Place = if (current == tapped) Place.ALL else tapped
 
+/** A tab of the sheet: its name, a navy line under it when it is the one shown, a dot when it has a value. */
 @Composable
-private fun CategoryPill(label: String, selected: Boolean, applied: Boolean, onClick: () -> Unit) {
-    val background = when {
-        applied -> Palette.Accent
-        selected -> Palette.Soft
-        else -> Color.White
+private fun SheetTab(label: String, selected: Boolean, hasValue: Boolean, onClick: () -> Unit) {
+    Box(modifier = Modifier.clickable(onClick = onClick).padding(top = 10.dp)) {
+        Row(modifier = Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) Palette.Ink else Palette.Muted,
+                maxLines = 1,
+            )
+            if (hasValue) {
+                Box(modifier = Modifier.padding(start = 6.dp).size(6.dp).clip(CircleShape).background(Palette.Accent))
+            }
+        }
+        if (selected) {
+            Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Accent))
+        }
     }
-    Text(
-        label,
-        fontSize = 14.sp,
-        color = if (applied) Color.White else if (selected) Palette.Accent else Palette.Ink,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(background)
-            .border(1.dp, if (applied || selected) Palette.Accent else Palette.Line, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-    )
 }
 
+/** A large choice: an icon, a name, a number of photos; light blue with a navy outline and a tick once chosen. */
 @Composable
-private fun SheetRow(label: String, selected: Boolean, chevron: Boolean = false, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
+private fun ChoiceTile(
+    icon: @Composable () -> Unit,
+    label: String,
+    sub: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = modifier
+            .height(104.dp)
+            .clip(shape)
+            .background(if (selected) Palette.Soft else Color.White)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
             .clickable(onClick = onClick),
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            icon()
+            Column {
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
+                Text(sub, fontSize = 12.sp, color = Palette.Muted, maxLines = 1)
+            }
+        }
+        if (selected) Tick(Modifier.align(Alignment.TopEnd).padding(10.dp))
+    }
+}
+
+/** The small navy disc with a tick of a choice made. */
+@Composable
+private fun Tick(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.size(20.dp).clip(CircleShape).background(Palette.Accent), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(10.dp)) {
+            val line = 1.8.dp.toPx()
+            drawLine(Color.White, Offset(size.width * 0.1f, size.height * 0.55f), Offset(size.width * 0.4f, size.height * 0.85f), strokeWidth = line, cap = StrokeCap.Round)
+            drawLine(Color.White, Offset(size.width * 0.4f, size.height * 0.85f), Offset(size.width * 0.95f, size.height * 0.15f), strokeWidth = line, cap = StrokeCap.Round)
+        }
+    }
+}
+
+/** A short choice on one line: a rounded track, and a white thumb with a navy outline on the one chosen. */
+@Composable
+private fun <T> SheetSegments(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(Palette.Field).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEach { option ->
+            val on = option == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(if (on) Color.White else Color.Transparent)
+                    .then(if (on) Modifier.border(1.5.dp, Palette.Accent, RoundedCornerShape(22.dp)) else Modifier)
+                    .clickable { onSelect(option) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label(option), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** A choice of the grid: a rounded box, light blue with a tick once chosen. */
+@Composable
+private fun ChoiceBox(label: String, selected: Boolean, modifier: Modifier = Modifier, accent: Boolean = false, chevron: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .clip(shape)
+            .background(if (selected) Palette.Soft else Color.White)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             label,
             fontSize = 15.sp,
-            color = if (chevron) Palette.Accent else Palette.Ink,
-            fontWeight = if (chevron) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (accent || selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (accent) Palette.Accent else Palette.Ink,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
         )
-        when {
-            chevron -> Text("›", fontSize = 18.sp, color = Palette.Muted)
-            selected -> Text("✓", fontSize = 16.sp, color = Palette.Accent, fontWeight = FontWeight.SemiBold)
+        if (chevron) Text("›", fontSize = 18.sp, color = Palette.Accent)
+        if (selected && !chevron) Tick()
+    }
+}
+
+/** The dates: the shortcuts in a grid, and « Choisir des dates » on a row of its own. */
+@Composable
+private fun DateChoices(state: SearchUiState, onCalendar: () -> Unit) {
+    val filters = state.filters
+    SheetDatePresets.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            pair.forEach { preset ->
+                ChoiceBox(
+                    label = preset.label,
+                    selected = filters.date.range == null && filters.date.preset == preset,
+                    modifier = Modifier.weight(1f),
+                ) { state.filters = filters.copy(date = DateFilter(preset)) }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+    val range = filters.date.range
+    val today = remember { When(System.currentTimeMillis()).today }
+    ChoiceBox(
+        label = "📅  " + (range?.let { Dates.filterRangeLabel(it.from, it.to, today) } ?: "Choisir des dates"),
+        selected = range != null,
+        accent = range == null,
+        chevron = range == null,
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onCalendar,
+    )
+}
+
+/** The folders: where the photos were taken in two tiles, then the folders of the library as chips. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FolderChoices(state: SearchUiState, entries: List<LibraryEntry>) {
+    val filters = state.filters
+    val origins = remember(entries) { entries.map { Origin.of(it) }.groupingBy { it }.eachCount() }
+    val folders = remember(entries) { FilterOptions.folders(entries) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ChoiceTile(
+            icon = { Canvas(modifier = Modifier.size(26.dp)) { drawCamera(Palette.Accent) } },
+            label = "Caméra",
+            sub = "${origins[Origin.CAMERA] ?: 0} photos",
+            selected = filters.origin == Origin.CAMERA,
+            modifier = Modifier.weight(1f),
+        ) { state.filters = filters.copy(origin = if (filters.origin == Origin.CAMERA) Origin.ANY else Origin.CAMERA) }
+        ChoiceTile(
+            icon = { Canvas(modifier = Modifier.size(26.dp)) { drawScreen(Palette.Accent) } },
+            label = "Captures d'écran",
+            sub = "${origins[Origin.SCREENSHOTS] ?: 0} photos",
+            selected = filters.origin == Origin.SCREENSHOTS,
+            modifier = Modifier.weight(1f),
+        ) { state.filters = filters.copy(origin = if (filters.origin == Origin.SCREENSHOTS) Origin.ANY else Origin.SCREENSHOTS) }
+    }
+    if (folders.isNotEmpty()) {
+        Text("Dossiers de ta bibliothèque", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            folders.forEach { option ->
+                val on = option.name in filters.folders
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (on) Palette.Soft else Color.White)
+                        .border(if (on) 1.5.dp else 1.dp, if (on) Palette.Accent else Palette.Line, RoundedCornerShape(18.dp))
+                        .clickable { state.filters = filters.copy(folders = filters.folders.toggled(option.name)) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(option.name, fontSize = 14.sp, color = Palette.Ink)
+                    Text("${option.count}", fontSize = 12.sp, color = Palette.Muted)
+                }
+            }
         }
     }
 }
