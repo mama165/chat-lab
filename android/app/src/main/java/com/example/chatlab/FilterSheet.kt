@@ -246,7 +246,7 @@ private fun SheetCalendar(state: SearchUiState, entries: List<LibraryEntry>, onB
                 week.forEach { cell ->
                     SheetDay(cell, selection, modifier = Modifier.weight(1f)) { day ->
                         selection = selection.tap(day)
-                        selection.toRange(DayPart.ALL)?.let { state.filters = state.filters.copy(date = DateFilter(range = it)) }
+                        state.filters = state.filters.copy(date = selection.toFilter())
                     }
                 }
             }
