@@ -592,6 +592,9 @@ fun SearchScreen(
             },
             listening = listening,
             message = dictationMessage,
+            // The end of a recent search, in grey after what is typed: one tap on it completes the search.
+            suggestion = if (listening) null else Autocomplete.suggest(query, recents),
+            onAccept = { rest -> state.query = query + rest },
             // The book wrote another word than the one heard: one tap puts the heard word back, and the book forgets it.
             messageAction = correctionNote?.let { (heardWord, written) ->
                 "Annuler" to {
@@ -769,6 +772,8 @@ private fun SearchField(
     listening: Boolean,
     message: String?,
     messageAction: Pair<String, () -> Unit>? = null,
+    suggestion: String? = null,
+    onAccept: (String) -> Unit = {},
     onMic: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -807,6 +812,24 @@ private fun SearchField(
                     keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // The suggestion is drawn over the field, after the typed text: that text is transparent here, it only
+                // gives the grey words their place. Only the grey words answer to a tap.
+                if (suggestion != null) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(value, fontSize = 17.sp, color = Color.Transparent, maxLines = 1, softWrap = false)
+                        Text(
+                            suggestion,
+                            fontSize = 17.sp,
+                            color = Palette.Muted.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
+                            modifier = Modifier
+                                .clickable { onAccept(suggestion) }
+                                .semantics { contentDescription = "Compléter la recherche : $value$suggestion" },
+                        )
+                    }
+                }
             }
             if (value.isNotEmpty()) {
                 Text(
