@@ -372,13 +372,21 @@ fun ActiveFilterPills(chips: List<FilterChip>, onRemove: (FilterChip) -> Unit) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(18.dp))
                     .background(Palette.Soft)
-                    .clickable { onRemove(chip) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // Only the cross removes the filter: a tap on the label does nothing.
                 Text(chip.label, fontSize = 14.sp, color = Palette.Accent, maxLines = 1)
-                Text("✕", fontSize = 12.sp, color = Palette.Accent)
+                Text(
+                    "✕",
+                    fontSize = 12.sp,
+                    color = Palette.Accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onRemove(chip) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                )
             }
         }
     }
