@@ -37,6 +37,7 @@ import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.SpeechService
 import java.io.File
+import java.io.IOException
 
 /**
  * Speech to text with Vosk, on the phone only: the model is read from chatlab/models (copied once into the app),
@@ -109,6 +110,9 @@ class OfflineDictation(private val context: Context) {
             copyTree(source, target)
             marker.writeText(source.name.orEmpty())
         }
+        // Vosk looks for lowercase names (am, graph, conf, ivector): a folder copied in capitals is not a model.
+        val complete = listOf("am", "graph", "conf", "ivector").all { File(target, it).isDirectory }
+        if (!complete) throw IOException("dossier du modèle incomplet")
         return Model(target.absolutePath).also { model = it }
     }
 
@@ -117,10 +121,10 @@ class OfflineDictation(private val context: Context) {
         for (child in source.listFiles()) {
             val name = child.name ?: continue
             if (child.isDirectory) {
-                copyTree(child, File(target, name))
+                copyTree(child, File(target, name.lowercase()))
             } else if (child.isFile) {
                 context.contentResolver.openInputStream(child.uri)?.use { input ->
-                    File(target, name).outputStream().use { input.copyTo(it) }
+                    File(target, name.lowercase()).outputStream().use { input.copyTo(it) }
                 }
             }
         }
