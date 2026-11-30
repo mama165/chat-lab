@@ -227,13 +227,35 @@ fun SearchScreen(
     var silenceNote by remember { mutableStateOf<String?>(null) }
     var keyboardNote by remember { mutableStateOf(false) }
     var dictated by remember { mutableStateOf("") }
+    // The measures of the dictation in progress (memory, words heard), then those of the one that just ended, kept
+    // until the search it led to has settled: its result goes to the journal too.
+    var voice by remember { mutableStateOf<VoiceSession?>(null) }
+    var voiceAwaiting by remember { mutableStateOf<VoiceSession?>(null) }
+    var stopReason by remember { mutableStateOf("end") }
+    fun finishVoice(reason: String) {
+        val session = voice ?: return
+        voice = null
+        session.end(if (stopReason != "end") stopReason else reason, state.query)
+        stopReason = "end"
+        voiceAwaiting = session
+        // Written off the main thread: the journal is a file.
+        scope.launch(Dispatchers.IO) { VoiceJournal.write(context, session) }
+    }
     DisposableEffect(Unit) { onDispose { dictation.release() } }
     // Only the search on top listens, and only while the app is in front: the microphone is never left open behind.
-    LaunchedEffect(onTop) { if (!onTop) dictation.stop() }
+    LaunchedEffect(onTop) {
+        if (!onTop) {
+            stopReason = "leave"
+            dictation.stop()
+        }
+    }
     DisposableEffect(context) {
         val lifecycle = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) dictation.stop()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                stopReason = "leave"
+                dictation.stop()
+            }
         }
         lifecycle?.addObserver(observer)
         onDispose { lifecycle?.removeObserver(observer) }
@@ -253,9 +275,16 @@ fun SearchScreen(
             heard = ""
             heardAnything = false
             dictated = state.query
+            stopReason = "end"
+            voice = VoiceJournal.newSession()
+            voiceAwaiting = null
             dictation.start(
-                onPartial = { heard = it },
+                onPartial = {
+                    heard = it
+                    voice?.partial()
+                },
                 onSegment = { phrase ->
+                    voice?.phrase(DictationText.normalize(phrase))
                     heard = ""
                     heardAnything = true
                     val next = DictationText.append(state.query, DictationText.normalize(phrase))
@@ -265,11 +294,13 @@ fun SearchScreen(
                 onEnd = {
                     listening = false
                     heard = ""
+                    finishVoice("end")
                     if (!heardAnything && silenceNote == null) silenceNote = ListeningIdle.message(heardAnything = false)
                 },
                 onError = {
                     listening = false
                     heard = ""
+                    finishVoice("error")
                     dictationNote = it
                 },
             )
@@ -284,6 +315,7 @@ fun SearchScreen(
         if (listening) {
             delay(ListeningIdle.limitMs(heardAnything))
             silenceNote = ListeningIdle.message(heardAnything)
+            stopReason = "idle"
             dictation.stop()
         }
     }
@@ -456,6 +488,16 @@ fun SearchScreen(
             emptySettled = true
         }
     }
+    // What the voice search found: once the search has stayed the same for a moment after the dictation, the number of
+    // photos goes to the journal with the relevance signs (words kept as heard, words corrected by hand).
+    LaunchedEffect(voiceAwaiting, listening, loading, waiting, outcome.total, queryKey) {
+        val session = voiceAwaiting ?: return@LaunchedEffect
+        if (listening || loading || waiting != Waiting.NONE || query.isBlank()) return@LaunchedEffect
+        delay(EMPTY_MESSAGE_DELAY_MS + 400L)
+        session.result(outcome.total)
+        voiceAwaiting = null
+        withContext(Dispatchers.IO) { VoiceJournal.writeResult(context, session, query) }
+    }
     val rows = remember(outcome, state.newFrom, searchQuery) { resultItems(outcome, searchQuery, state.newFrom) }
     val latestOutcome by rememberUpdatedState(outcome)
 
@@ -498,7 +540,10 @@ fun SearchScreen(
             },
             listening = listening,
             message = dictationMessage,
-            onStop = { dictation.stop() },
+            onStop = {
+                stopReason = "stop"
+                dictation.stop()
+            },
             onMic = {
                 if (preparing) {
                     // The model is being loaded: nothing to do yet.
