@@ -107,7 +107,8 @@ enum class Resemblance(val label: String, val floor: Float) {
 }
 
 /** A label of an active filter, and the filters we get by removing it. */
-data class FilterChip(val label: String, val without: Filters)
+/** A filter shown as a pill. [category] is the sheet category it opens on, null when the sheet has none for it. */
+data class FilterChip(val label: String, val without: Filters, val category: SheetCategory? = null)
 
 /** The filters of the search. Each default value means "no filter". */
 data class Filters(
@@ -135,15 +136,15 @@ data class Filters(
      * [time] is used to write the dates chosen (the year appears only if it is not the current one)).
      */
     fun chips(time: When = WHEN_UNKNOWN): List<FilterChip> = buildList {
-        if (date.isActive) add(FilterChip("Date · ${dateLabel(time)}", copy(date = DateFilter())))
-        if (place != Place.ALL) add(FilterChip("Lieu · ${placeLabel(place)}", copy(place = Place.ALL)))
-        if (people != People.ANY) add(FilterChip("Personnes · ${people.label}", copy(people = People.ANY)))
+        if (date.isActive) add(FilterChip("Date · ${dateLabel(time)}", copy(date = DateFilter()), SheetCategory.DATE))
+        if (place != Place.ALL) add(FilterChip("Lieu · ${placeLabel(place)}", copy(place = Place.ALL), SheetCategory.PLACE))
+        if (people != People.ANY) add(FilterChip("Personnes · ${people.label}", copy(people = People.ANY), SheetCategory.PEOPLE))
         if (closeUp) add(FilterChip("Gros plan", copy(closeUp = false)))
         if (folders.isNotEmpty()) add(FilterChip(folders.sorted().joinToString(", "), copy(folders = emptySet())))
         if (types.isNotEmpty()) {
             add(FilterChip(types.map { FileSniffer.label(it) }.sorted().joinToString(", "), copy(types = emptySet())))
         }
-        if (kind != FileKind.ANY) add(FilterChip("Type · ${kind.label}", copy(kind = FileKind.ANY)))
+        if (kind != FileKind.ANY) add(FilterChip("Type · ${kind.label}", copy(kind = FileKind.ANY), SheetCategory.TYPE))
         if (resemblance != Resemblance.NORMAL) {
             add(FilterChip("Ressemblance ${resemblance.label.lowercase()}", copy(resemblance = Resemblance.NORMAL)))
         }

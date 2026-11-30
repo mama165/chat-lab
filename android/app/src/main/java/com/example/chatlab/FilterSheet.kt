@@ -79,8 +79,9 @@ fun BoxScope.FilterSheet(
     visible: Boolean,
     onClose: () -> Unit,
 ) {
-    var category by remember { mutableStateOf(SheetCategory.DATE) }
-    var calendarOpen by remember { mutableStateOf(false) }
+    // Each opening starts on its own category (and calendar, for a date range tapped in a pill).
+    var category by remember(state.sheetRequest) { mutableStateOf(state.sheetStart) }
+    var calendarOpen by remember(state.sheetRequest) { mutableStateOf(state.sheetCalendar) }
     val filters = state.filters
 
     AnimatedVisibility(
@@ -362,7 +363,7 @@ private fun SheetRow(label: String, selected: Boolean, chevron: Boolean = false,
 /** The filters applied, under the recent searches: same size as the recent searches, blue, with a cross to remove each. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ActiveFilterPills(chips: List<FilterChip>, onRemove: (FilterChip) -> Unit) {
+fun ActiveFilterPills(chips: List<FilterChip>, onRemove: (FilterChip) -> Unit, onOpen: (FilterChip) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -376,8 +377,14 @@ fun ActiveFilterPills(chips: List<FilterChip>, onRemove: (FilterChip) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Only the cross removes the filter: a tap on the label does nothing.
-                Text(chip.label, fontSize = 14.sp, color = Palette.Accent, maxLines = 1)
+                // A tap on the label opens its category in the sheet; only the cross removes the filter.
+                Text(
+                    chip.label,
+                    fontSize = 14.sp,
+                    color = Palette.Accent,
+                    maxLines = 1,
+                    modifier = Modifier.clickable { onOpen(chip) },
+                )
                 Text(
                     "✕",
                     fontSize = 12.sp,
