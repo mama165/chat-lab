@@ -41,4 +41,18 @@ class PhotoOriginTest {
         assertEquals(true, filters.matches(camera, time))
         assertEquals(false, filters.matches(screen, time))
     }
+
+    @Test
+    fun whatsAppFoldersAreRecognised() {
+        val images = "content://com.android.externalstorage.documents/tree/primary%3AAndroid/document/primary%3AAndroid%2Fmedia%2Fcom.whatsapp%2FWhatsApp%2FMedia%2FWhatsApp%20Images%2FIMG-1.jpg"
+        assertEquals(Origin.WHATSAPP, Origin.fromAddress(images))
+        assertEquals(Origin.WHATSAPP, Origin.fromAddress("primary:Pictures/WhatsApp Images/IMG-2.jpg"))
+        assertEquals(Origin.WHATSAPP, Origin.fromName("WhatsApp"))
+        assertEquals(Origin.ANY, Origin.fromAddress("primary:Pictures/MyWhatsAppNotes/a.jpg"))
+    }
+
+    @Test
+    fun theCameraAndTheScreenshotsComeBeforeWhatsApp() {
+        assertEquals(Origin.CAMERA, Origin.fromAddress("primary:DCIM/Camera/WhatsApp/a.jpg"))
+    }
 }

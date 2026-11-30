@@ -282,3 +282,23 @@ class SearchResultsTest {
         assertEquals(0, compute(photos, ranked = r, shown = -3).extra.size)
     }
 }
+
+class SearchResultsCopiesTest {
+    private fun unit(vararg v: Float): FloatArray {
+        val n = kotlin.math.sqrt(v.fold(0f) { a, x -> a + x * x })
+        return FloatArray(v.size) { v[it] / n }
+    }
+
+    @Test
+    fun aBlurryCopyDoesNotShowNextToTheOriginal() {
+        val original = TestData.entry("o", vector = unit(1f, 0f), source = "primary:DCIM/Camera/a.jpg", takenMs = 1_000)
+        val copy = TestData.entry("c", vector = unit(1f, 0.05f), source = "primary:Pictures/a.jpg", takenMs = 9_000)
+        val other = TestData.entry("x", vector = unit(0f, 1f), source = "primary:Pictures/b.jpg", takenMs = 5_000)
+        val ranked = listOf(copy, original, other).map { Match(it, 0.30f) }
+        val outcome = SearchResults.compute(
+            listOf(original, copy, other), "chaussures", ranked, Filters(), 0, TestData.TIME,
+        )
+        // The most recent first: the other photo, then the original; the copy is not there.
+        assertEquals(listOf("x", "o"), outcome.close.map { it.entry.id })
+    }
+}

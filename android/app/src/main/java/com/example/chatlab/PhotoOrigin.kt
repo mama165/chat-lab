@@ -7,7 +7,7 @@ import java.net.URLDecoder
  * the one that was chosen for the analysis (« DCIM », for example), which holds the camera folder without being it, so the
  * folders met on the way to the file are read instead.
  */
-enum class Origin { ANY, CAMERA, SCREENSHOTS;
+enum class Origin { ANY, CAMERA, SCREENSHOTS, WHATSAPP;
 
     companion object {
         private val CAMERA_NAMES = setOf("camera")
@@ -32,14 +32,19 @@ enum class Origin { ANY, CAMERA, SCREENSHOTS;
             return when {
                 folders.any { it in CAMERA_NAMES } -> CAMERA
                 folders.any { it in SCREENSHOT_NAMES } -> SCREENSHOTS
+                folders.any { isWhatsApp(it) } -> WHATSAPP
                 else -> ANY
             }
         }
 
-        fun fromName(name: String): Origin = when (name.trim().lowercase()) {
-            in CAMERA_NAMES -> CAMERA
-            in SCREENSHOT_NAMES -> SCREENSHOTS
+        fun fromName(name: String): Origin = when {
+            name.trim().lowercase() in CAMERA_NAMES -> CAMERA
+            name.trim().lowercase() in SCREENSHOT_NAMES -> SCREENSHOTS
+            isWhatsApp(name.trim().lowercase()) -> WHATSAPP
             else -> ANY
         }
+
+        /** « WhatsApp », « WhatsApp Images », « com.whatsapp »: the folders of the application. */
+        private fun isWhatsApp(folder: String): Boolean = folder == "whatsapp" || folder.startsWith("whatsapp ") || folder == "com.whatsapp"
     }
 }

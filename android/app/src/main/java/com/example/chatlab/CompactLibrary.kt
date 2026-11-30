@@ -62,7 +62,8 @@ class CompactLibrary(context: Context) : RecordSink {
      */
     fun loadAll(): List<LibraryEntry> = synchronized(lock) {
         val rows = database.rowsByAddress()
-        return database.entries(rows.keys.toList()).map { entry ->
+        // The hidden ones (thumbnails, bin) indexed by an older version are left out when the library is read.
+        return database.entries(rows.keys.filterNot { HiddenFiles.isHiddenAddress(it) }).map { entry ->
             entry.copy(vector = rows[entry.id]?.let { vectors.readOrNull(it) })
         }
     }

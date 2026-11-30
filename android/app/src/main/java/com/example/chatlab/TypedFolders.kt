@@ -13,11 +13,12 @@ object TypedFolders {
     /** The expressions of each folder, read without accents and in lower case. */
     private val CAMERA = Regex("$WORD(?:prise?s? par moi|mes photos|avec mon telephone|de mon telephone|camera)$END")
     private val SCREENSHOTS = Regex("$WORD(?:captures? d'ecrans?|screenshots?|copies? d'ecrans?)$END")
+    private val WHATSAPP = Regex("$WORD(?:photos? whatsapp|images? whatsapp|whatsapp)$END")
 
     /** The first folder named in [text], and the text without its words. */
     fun parse(text: String): TypedFolder {
         val folded = TypedDates.fold(text)
-        for ((regex, folder) in listOf(CAMERA to Origin.CAMERA, SCREENSHOTS to Origin.SCREENSHOTS)) {
+        for ((regex, folder) in listOf(CAMERA to Origin.CAMERA, SCREENSHOTS to Origin.SCREENSHOTS, WHATSAPP to Origin.WHATSAPP)) {
             val found = regex.find(folded) ?: continue
             val range = found.range.first..found.range.last
             return TypedFolder(folder, tidy(text.removeRange(range)), text.substring(range), range)
@@ -34,6 +35,7 @@ object TypedFolders {
         val names = when (origin) {
             Origin.CAMERA -> setOf("camera")
             Origin.SCREENSHOTS -> setOf("capture d'ecran", "captures d'ecran")
+            Origin.WHATSAPP -> setOf("whatsapp")
             Origin.ANY -> emptySet()
         }
         return said !in names
@@ -53,6 +55,7 @@ object FolderNames {
     fun chipLabel(origin: Origin): String = when (origin) {
         Origin.CAMERA -> "$CAMERA_ICON Caméra"
         Origin.SCREENSHOTS -> "$SCREENSHOT_ICON Captures d'écran"
+        Origin.WHATSAPP -> "$WHATSAPP_ICON WhatsApp"
         Origin.ANY -> ""
     }
 
@@ -60,11 +63,13 @@ object FolderNames {
     fun chipLabel(name: String): String = when (Origin.fromName(name)) {
         Origin.CAMERA -> chipLabel(Origin.CAMERA)
         Origin.SCREENSHOTS -> chipLabel(Origin.SCREENSHOTS)
+        Origin.WHATSAPP -> chipLabel(Origin.WHATSAPP)
         Origin.ANY -> "$FOLDER_ICON $name"
     }
 
     const val CAMERA_ICON = "📷"
     const val SCREENSHOT_ICON = "🖼"
+    const val WHATSAPP_ICON = "💬"
 }
 
 /** The filters once an origin is typed: the one chosen before is removed, and nothing comes back. */

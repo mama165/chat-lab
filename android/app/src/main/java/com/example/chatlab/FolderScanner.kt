@@ -72,7 +72,8 @@ object FolderScanner {
         fun walk(children: List<Any>, path: String) {
             for (child in children) {
                 when (child) {
-                    is DirNode -> {
+                    // Hidden folders and files (« .thumbnails », « .trashed-… ») are not photos of the person.
+                    is DirNode -> if (!HiddenFiles.isHidden(child.name)) {
                         val inner = try {
                             child.children()
                         } catch (e: SecurityException) {
@@ -81,7 +82,7 @@ object FolderScanner {
                         val label = if (path.isEmpty()) child.name else "$path/${child.name}"
                         if (inner == null) refused += label else walk(inner, label)
                     }
-                    is FileNode -> {
+                    is FileNode -> if (!HiddenFiles.isHidden(child.name)) {
                         count++
                         examined(count)
                         val known = reusable(child)

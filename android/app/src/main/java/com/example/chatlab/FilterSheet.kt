@@ -121,6 +121,7 @@ fun folderValue(filters: Filters): String = (
         when (filters.origin) {
             Origin.CAMERA -> "Caméra"
             Origin.SCREENSHOTS -> "Captures d'écran"
+            Origin.WHATSAPP -> "WhatsApp"
             Origin.ANY -> null
         },
     ) + filters.folders.sorted()
@@ -135,6 +136,7 @@ fun categoryIcon(category: SheetCategory, filters: Filters): String = when (cate
     SheetCategory.FOLDER -> when (filters.origin) {
         Origin.CAMERA -> FolderNames.CAMERA_ICON
         Origin.SCREENSHOTS -> FolderNames.SCREENSHOT_ICON
+        Origin.WHATSAPP -> FolderNames.WHATSAPP_ICON
         Origin.ANY -> FOLDER_ICON
     }
 }
@@ -603,6 +605,19 @@ private fun FolderChoices(state: SearchUiState, entries: List<LibraryEntry>) {
             selected = filters.origin == Origin.SCREENSHOTS,
             modifier = Modifier.weight(1f),
         ) { state.filters = filters.copy(origin = if (filters.origin == Origin.SCREENSHOTS) Origin.ANY else Origin.SCREENSHOTS) }
+    }
+    // WhatsApp has its own tile, only when the library holds photos received there.
+    if ((origins[Origin.WHATSAPP] ?: 0) > 0 || filters.origin == Origin.WHATSAPP) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ChoiceTile(
+                icon = { Canvas(modifier = Modifier.size(26.dp)) { drawWhatsApp(WHATSAPP_GREEN) } },
+                label = "WhatsApp",
+                sub = "${origins[Origin.WHATSAPP] ?: 0} photos",
+                selected = filters.origin == Origin.WHATSAPP,
+                modifier = Modifier.weight(1f),
+            ) { state.filters = filters.copy(origin = if (filters.origin == Origin.WHATSAPP) Origin.ANY else Origin.WHATSAPP) }
+            Spacer(Modifier.weight(1f))
+        }
     }
     if (folders.isNotEmpty()) {
         Text("Dossiers de ta bibliothèque", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
