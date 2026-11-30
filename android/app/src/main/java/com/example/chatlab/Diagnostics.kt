@@ -36,6 +36,7 @@ object Diagnostics {
     private const val KEY_FINISHED = "finishedRun"
     private const val KEY_PROGRESS = "savedProgress"
     private const val KEY_PAUSED = "pausedByUser"
+    private const val KEY_OFFERS = "lastOffersCount"
 
     /**
      * What the analysis had read when it was interrupted. [done] and [total] are the photos of that run only:
@@ -61,6 +62,19 @@ object Diagnostics {
             .putString(KEY_PROGRESS + "Folder", folder)
             .putString(KEY_PROGRESS + "Recent", recentIds.joinToString("\n"))
             .apply()
+    }
+
+    /**
+     * How many folders were still to analyse at the last search of the folders (0: all done). The Photos tab reads it
+     * to show the end screen at once; the search runs again in the background.
+     */
+    fun saveOffersCount(context: Context, count: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_OFFERS, count).apply()
+    }
+
+    fun lastOffersCount(context: Context): Int? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return if (prefs.contains(KEY_OFFERS)) prefs.getInt(KEY_OFFERS, 0) else null
     }
 
     /** The person paused the analysis (true) or resumed it (false). Survives the closing of the app. */
