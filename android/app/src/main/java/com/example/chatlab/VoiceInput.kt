@@ -105,14 +105,14 @@ class OfflineDictation(private val context: Context) {
             ?: return null
         // The copy is made again whenever the folder of chatlab/models changes: an older model is never kept.
         val marker = File(target, ".source")
-        if (!marker.exists() || marker.readText() != source.name) {
+        // Vosk looks for lowercase names (am, graph, conf, ivector): a copy made with other capitals is redone.
+        fun complete() = listOf("am", "graph", "conf", "ivector").all { File(target, it).isDirectory }
+        if (!marker.exists() || marker.readText() != source.name || !complete()) {
             target.deleteRecursively()
             copyTree(source, target)
             marker.writeText(source.name.orEmpty())
         }
-        // Vosk looks for lowercase names (am, graph, conf, ivector): a folder copied in capitals is not a model.
-        val complete = listOf("am", "graph", "conf", "ivector").all { File(target, it).isDirectory }
-        if (!complete) throw IOException("dossier du modèle incomplet")
+        if (!complete()) throw IOException("dossier du modèle incomplet")
         return Model(target.absolutePath).also { model = it }
     }
 
