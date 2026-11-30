@@ -647,17 +647,19 @@ fun SearchScreen(
         val hasCamera = Origin.CAMERA in origins
         val others = outcome.close.filter { Origin.of(it.entry) != Origin.CAMERA }
         val onlyScreens = others.isNotEmpty() && others.all { Origin.of(it.entry) == Origin.SCREENSHOTS }
-        val bubbleWanted = hasCamera && !listening && !loading && waiting == Waiting.NONE && query.isNotBlank() &&
+        // The microphone stays open after a word, so it is not a reason to hold the bubble back: only a phrase being heard is.
+        val hearing = listening && heard.isNotEmpty()
+        val bubbleWanted = hasCamera && !hearing && !loading && waiting == Waiting.NONE && query.isNotBlank() &&
             state.filters.origin == Origin.ANY && searchTyped.folder == null && others.isNotEmpty()
         var bubbleShown by remember { mutableStateOf(false) }
         // After a short pause of the typing the bubble pops in; it goes by itself after a few seconds, once per search.
         // The journal says, for each search, why the bubble is offered or not: what the library holds by origin and by
         // folder, how many results are from elsewhere, and which condition stops it.
-        LaunchedEffect(queryKey, bubbleWanted, others.size, waiting, loading) {
+        LaunchedEffect(queryKey, bubbleWanted, others.size, waiting, loading, hearing) {
             if (query.isNotBlank() && !loading && waiting == Waiting.NONE) {
                 val reasons = listOfNotNull(
                     "noCamera".takeIf { !hasCamera },
-                    "listening".takeIf { listening },
+                    "hearing".takeIf { hearing },
                     "originFilter".takeIf { state.filters.origin != Origin.ANY },
                     "typedFolder".takeIf { searchTyped.folder != null },
                     "nothingElse".takeIf { others.isEmpty() },

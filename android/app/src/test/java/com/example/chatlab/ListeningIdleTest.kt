@@ -10,8 +10,8 @@ class ListeningIdleTest {
     }
 
     @Test
-    fun afterAWordTheMicrophoneStaysOpenMuchLonger() {
-        assertEquals(30_000L, ListeningIdle.limitMs(heardAnything = true))
+    fun afterAWordTheListeningIsCutAfterFiveSecondsToo() {
+        assertEquals(5000L, ListeningIdle.limitMs(heardAnything = true))
     }
 
     @Test
