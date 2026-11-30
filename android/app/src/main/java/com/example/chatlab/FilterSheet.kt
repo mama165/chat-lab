@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -365,21 +367,35 @@ fun toggledPlace(current: Place, tapped: Place): Place = if (current == tapped) 
 /** A tab of the sheet: its name, a navy line under it when it is the one shown, a dot when it has a value. */
 @Composable
 private fun SheetTab(label: String, selected: Boolean, hasValue: Boolean, onClick: () -> Unit) {
-    Box(modifier = Modifier.clickable(onClick = onClick).padding(top = 10.dp)) {
-        Row(modifier = Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) Palette.Ink else Palette.Muted,
-                maxLines = 1,
-            )
-            if (hasValue) {
-                Box(modifier = Modifier.padding(start = 6.dp).size(6.dp).clip(CircleShape).background(Palette.Accent))
+    // The line is drawn under the tab, not made of an element that fills the width: that one took all the room of the row
+    // and pushed the other tabs off the screen.
+    Row(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .drawBehind {
+                if (selected) {
+                    val height = 3.dp.toPx()
+                    drawRoundRect(
+                        Palette.Accent,
+                        topLeft = Offset(0f, size.height - height),
+                        size = Size(size.width, height),
+                        cornerRadius = CornerRadius(height / 2f),
+                    )
+                }
             }
-        }
-        if (selected) {
-            Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Accent))
+            .padding(top = 10.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) Palette.Ink else Palette.Muted,
+            maxLines = 1,
+            softWrap = false,
+        )
+        if (hasValue) {
+            Box(modifier = Modifier.padding(start = 6.dp).size(6.dp).clip(CircleShape).background(Palette.Accent))
         }
     }
 }
