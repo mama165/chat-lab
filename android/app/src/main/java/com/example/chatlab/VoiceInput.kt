@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -222,7 +223,7 @@ fun MicButton(listening: Boolean, onClick: () -> Unit) {
     val ring by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing)),
         label = "ring",
     )
     val breath by transition.animateFloat(
@@ -233,47 +234,57 @@ fun MicButton(listening: Boolean, onClick: () -> Unit) {
     )
     val background = if (listening) Palette.Accent else Palette.Soft
     val tint = if (listening) Color.White else Palette.Accent
+    // Two rings, half a turn apart, spread out from the button to about twice its size and fade: they are drawn behind
+    // it and are not clipped, so that they leave the button.
     Box(
         modifier = Modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(background)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = if (listening) "Arrêter la dictée" else "Dicter la recherche" },
+            .drawBehind {
+                if (listening) {
+                    val base = size.minDimension / 2f
+                    for (phase in listOf(ring, (ring + 0.5f) % 1f)) {
+                        drawCircle(
+                            color = Palette.Accent.copy(alpha = 0.5f * (1f - phase)),
+                            radius = base * (1f + 0.9f * phase),
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                    }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
-        if (listening) {
-            Canvas(modifier = Modifier.size(44.dp)) {
-                val radius = size.minDimension / 2f
-                drawCircle(
-                    color = Palette.Accent.copy(alpha = 0.35f * (1f - ring)),
-                    radius = radius * (0.55f + 0.45f * ring),
-                    style = Stroke(width = 2.dp.toPx()),
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(background)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = if (listening) "Arrêter la dictée" else "Dicter la recherche" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(20.dp).scale(breath)) {
+                val w = size.width
+                val h = size.height
+                val stroke = w * 0.14f
+                // The capsule of the microphone, its stand, and its base.
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.3f, 0f),
+                    size = Size(w * 0.4f, h * 0.6f),
+                    cornerRadius = CornerRadius(w * 0.2f, w * 0.2f),
                 )
+                drawArc(
+                    color = tint,
+                    startAngle = 0f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.18f, h * 0.22f),
+                    size = Size(w * 0.64f, h * 0.56f),
+                    style = Stroke(width = stroke),
+                )
+                drawLine(tint, Offset(w / 2f, h * 0.78f), Offset(w / 2f, h), strokeWidth = stroke)
+                drawLine(tint, Offset(w * 0.3f, h), Offset(w * 0.7f, h), strokeWidth = stroke)
             }
-        }
-        Canvas(modifier = Modifier.size(20.dp).scale(breath)) {
-            val w = size.width
-            val h = size.height
-            val stroke = w * 0.14f
-            // The capsule of the microphone, its stand, and its base.
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(w * 0.3f, 0f),
-                size = Size(w * 0.4f, h * 0.6f),
-                cornerRadius = CornerRadius(w * 0.2f, w * 0.2f),
-            )
-            drawArc(
-                color = tint,
-                startAngle = 0f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = Offset(w * 0.18f, h * 0.22f),
-                size = Size(w * 0.64f, h * 0.56f),
-                style = Stroke(width = stroke),
-            )
-            drawLine(tint, Offset(w / 2f, h * 0.78f), Offset(w / 2f, h), strokeWidth = stroke)
-            drawLine(tint, Offset(w * 0.3f, h), Offset(w * 0.7f, h), strokeWidth = stroke)
         }
     }
 }
