@@ -53,7 +53,7 @@ class OfflineDictation(private val context: Context) {
         val loaded = try {
             model ?: loadModel()
         } catch (error: Exception) {
-            onError("Le modèle de dictée ne se charge pas : vérifie qu'il s'agit du modèle français de Vosk.")
+            onError("Le modèle de dictée ne se charge pas (${error.message ?: error.javaClass.simpleName}).")
             return
         }
         if (loaded == null) {
@@ -121,10 +121,11 @@ class OfflineDictation(private val context: Context) {
         for (child in source.listFiles()) {
             val name = child.name ?: continue
             if (child.isDirectory) {
+                // Only the folders are put in lowercase: Vosk reads files such as graph/HCLr.fst with their own names.
                 copyTree(child, File(target, name.lowercase()))
             } else if (child.isFile) {
                 context.contentResolver.openInputStream(child.uri)?.use { input ->
-                    File(target, name.lowercase()).outputStream().use { input.copyTo(it) }
+                    File(target, name).outputStream().use { input.copyTo(it) }
                 }
             }
         }
