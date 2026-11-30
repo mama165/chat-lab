@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -51,10 +52,21 @@ fun TabTitle(
     onAdd: (() -> Unit)? = null,
     onFilters: (() -> Unit)? = null,
     filtersCount: Int = 0,
+    /** The search tab: a bolder title, and round white buttons with a soft shadow instead of grey ones. */
+    playful: Boolean = false,
 ) {
+    val button = if (playful) 42.dp else 40.dp
+    val buttonColor = if (playful) Color.White else Palette.Field
+    val shadowed = if (playful) Modifier.shadow(3.dp, CircleShape, ambientColor = Palette.Accent, spotColor = Palette.Accent) else Modifier
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.weight(1f))
+            Text(
+                title,
+                fontSize = if (playful) 30.sp else 28.sp,
+                fontWeight = if (playful) FontWeight.Bold else FontWeight.SemiBold,
+                color = Palette.Ink,
+                modifier = Modifier.weight(1f),
+            )
             if (onAdd != null) {
                 // A plus in a light circle, next to the settings: it adds a folder to analyse.
                 Box(
@@ -76,12 +88,13 @@ fun TabTitle(
             }
             if (onFilters != null) {
                 // The filters sit next to the settings wheel, with a badge for the filters active.
-                Box(modifier = Modifier.size(40.dp)) {
+                Box(modifier = Modifier.size(button)) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .then(shadowed)
                             .clip(CircleShape)
-                            .background(Palette.Field)
+                            .background(buttonColor)
                             .clickable(onClick = onFilters)
                             .semantics { contentDescription = "Filtres" },
                         contentAlignment = Alignment.Center,
@@ -119,9 +132,10 @@ fun TabTitle(
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(button)
+                    .then(shadowed)
                     .clip(CircleShape)
-                    .background(Palette.Field)
+                    .background(buttonColor)
                     .clickable(onClick = onSettings)
                     .semantics { contentDescription = "Réglages" },
                 contentAlignment = Alignment.Center,

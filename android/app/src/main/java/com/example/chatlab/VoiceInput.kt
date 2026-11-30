@@ -275,8 +275,9 @@ fun MicButton(listening: Boolean, onClick: () -> Unit) {
         animationSpec = infiniteRepeatable(tween(700), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse),
         label = "breath",
     )
-    val background = if (listening) Palette.Accent else Palette.Soft
-    val tint = if (listening) Color.White else Palette.Accent
+    // Navy with a white symbol, as in the design; while listening the rings and the stop button tell it is open.
+    val background = Palette.Accent
+    val tint = Color.White
     // Two rings, half a turn apart, spread out from the button to about twice its size and fade: they are drawn behind
     // it and are not clipped, so that they leave the button.
     Box(
