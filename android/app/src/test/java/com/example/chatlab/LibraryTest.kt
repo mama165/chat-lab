@@ -186,4 +186,12 @@ class LibraryTest {
         assertEquals(0L, Library.parse("""[{"id":"a","name":"a","path":"/p"}]""").single().takenMs)
         assertEquals(0L, Library.parse("""[{"id":"a","name":"a","path":"/p","taken":"nimporte quoi"}]""").single().takenMs)
     }
+
+    @Test
+    fun foldedNameIsTheSameAsFoldAndStaysTheSame() {
+        val name = "IMG_20261127_Été-Gaufre.JPG"
+        assertEquals(Library.fold(name), Library.foldedName(name))
+        assertEquals("img 20261127 ete gaufre jpg", Library.foldedName(name))
+        assertEquals(Library.foldedName(name), Library.foldedName(name))
+    }
 }
