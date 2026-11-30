@@ -308,7 +308,7 @@ fun SearchScreen(
     }
     // A date chosen in the sheet replaces the one typed: its words leave the search box.
     LaunchedEffect(state.filters.date) {
-        if (state.filters.date.isActive && searchTyped.range != null) state.query = searchTyped.rest
+        state.query = queryAfterSheetDate(state.query, state.filters.date.isActive, time)
     }
     val outcome by produceState(state.lastOutcome, entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time) {
         value = withContext(Dispatchers.Default) {

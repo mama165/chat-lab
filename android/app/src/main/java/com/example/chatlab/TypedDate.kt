@@ -163,6 +163,16 @@ object TypedDates {
  */
 fun Filters.replacedByTyped(range: DateRange?): Filters = if (range == null) this else copy(date = DateFilter())
 
+/**
+ * The search box once a date is chosen in the sheet: the date words typed leave it, since the date chosen replaces
+ * them. Without a date chosen, or without a date typed, the box is kept as it is.
+ */
+fun queryAfterSheetDate(query: String, dateChosen: Boolean, time: When): String {
+    if (!dateChosen) return query
+    val typed = TypedDates.parse(query, time)
+    return if (typed.range != null) typed.rest else query
+}
+
 /** The filters with a date typed in the search box: it replaces the date chosen in the sheet. */
 fun Filters.withTypedDate(range: DateRange?): Filters =
     if (range == null) this else copy(date = DateFilter(range = range))
