@@ -150,6 +150,19 @@ class SearchUiState {
     var ranked by mutableStateOf(emptyList<Match>())
     /** The filter sheet, which rises over the search. */
     var sheetOpen by mutableStateOf(false)
+    /** The category the sheet opens on, and whether its calendar is open: set by each opening. */
+    var sheetStart by mutableStateOf(SheetCategory.DATE)
+    var sheetCalendar by mutableStateOf(false)
+    /** Counts the openings, so that the sheet starts again on [sheetStart] each time. */
+    var sheetRequest by mutableIntStateOf(0)
+
+    /** Opens the sheet on a category. A tap on a pill opens its own category, the calendar on a date range. */
+    fun openSheet(at: SheetCategory = SheetCategory.DATE, calendar: Boolean = false) {
+        sheetStart = at
+        sheetCalendar = calendar
+        sheetRequest++
+        sheetOpen = true
+    }
     /** Set when an analysis has just finished, until the user opens it. */
     var analysisDone by mutableStateOf(false)
     /** The list position and the last results, kept while the other tab is open. */
@@ -357,7 +370,15 @@ fun SearchScreen(
                 TypedDatePill(typedLabel, onRemove = { state.query = searchTyped.rest })
                 if (chips.isNotEmpty()) Spacer(Modifier.height(8.dp))
             }
-            if (chips.isNotEmpty()) ActiveFilterPills(chips, onRemove = { state.filters = it.without })
+            if (chips.isNotEmpty()) ActiveFilterPills(
+                chips,
+                onRemove = { state.filters = it.without },
+                onOpen = { chip ->
+                    chip.category?.let { category ->
+                        state.openSheet(category, calendar = category == SheetCategory.DATE && state.filters.date.range != null)
+                    }
+                },
+            )
             Spacer(Modifier.height(18.dp))
         }
 
