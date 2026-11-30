@@ -49,7 +49,12 @@ class OfflineDictation(private val context: Context) {
 
     /** Starts listening. [onPartial] gets the words so far, [onFinal] the text once the person stops. */
     fun start(onPartial: (String) -> Unit, onFinal: (String) -> Unit, onError: (String) -> Unit) {
-        val loaded = model ?: loadModel()
+        val loaded = try {
+            model ?: loadModel()
+        } catch (error: Exception) {
+            onError("Le modèle de dictée ne se charge pas : vérifie qu'il s'agit du modèle français de Vosk.")
+            return
+        }
         if (loaded == null) {
             onError("Le modèle de dictée n'est pas dans chatlab/models.")
             return
@@ -94,12 +99,15 @@ class OfflineDictation(private val context: Context) {
     /** The model folder of chatlab/models, copied into the app the first time: Vosk reads files, not documents. */
     private fun loadModel(): Model? {
         val target = File(context.filesDir, "vosk-model")
-        if (!File(target, "am").exists()) {
-            val models = runCatching { ModelFiles.folder(context) }.getOrNull() ?: return null
-            val source = models.listFiles().firstOrNull { it.isDirectory && it.name?.startsWith("vosk-model") == true }
-                ?: return null
+        val models = runCatching { ModelFiles.folder(context) }.getOrNull() ?: return null
+        val source = models.listFiles().firstOrNull { it.isDirectory && it.name?.startsWith("vosk-model") == true }
+            ?: return null
+        // The copy is made again whenever the folder of chatlab/models changes: an older model is never kept.
+        val marker = File(target, ".source")
+        if (!marker.exists() || marker.readText() != source.name) {
             target.deleteRecursively()
             copyTree(source, target)
+            marker.writeText(source.name.orEmpty())
         }
         return Model(target.absolutePath).also { model = it }
     }
