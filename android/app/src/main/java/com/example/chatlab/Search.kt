@@ -1041,27 +1041,29 @@ private fun TypedDatePill(label: String, onOpen: () -> Unit, onRemove: () -> Uni
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(Palette.Soft)
-            .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            .background(Color.White)
+            .border(1.dp, Palette.Line, RoundedCornerShape(18.dp))
+            .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // A tap on the label opens the calendar on the date typed; only the cross removes it.
         Text(
             label,
-            fontSize = 14.sp,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
             color = Palette.Accent,
             maxLines = 1,
             modifier = Modifier.clickable(onClick = onOpen),
         )
         Text(
             "✕",
-            fontSize = 12.sp,
-            color = Palette.Accent,
+            fontSize = 13.sp,
+            color = Palette.Muted,
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(11.dp))
                 .clickable(onClick = onRemove)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
         )
     }
 }

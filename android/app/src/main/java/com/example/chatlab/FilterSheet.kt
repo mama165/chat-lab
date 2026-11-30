@@ -61,10 +61,20 @@ val SheetDatePresets = listOf(
     DatePreset.LAST_12M,
 )
 
-/** The value shown after a category's name once it is set, "" if it is not: "Lieu · Intérieur". */
-fun sheetValue(category: SheetCategory, filters: Filters): String {
-    val prefix = if (category == SheetCategory.DATE) DATE_PREFIX else "${category.label} · "
-    return filters.chips().firstOrNull { it.label.startsWith(prefix) }?.label?.removePrefix(prefix) ?: ""
+/** The value shown after a category's name once it is set, "" if it is not: "Intérieur", "2 et plus". */
+fun sheetValue(category: SheetCategory, filters: Filters): String = when (category) {
+    SheetCategory.DATE -> filters.chips().firstOrNull { it.category == SheetCategory.DATE }?.label?.removePrefix(DATE_PREFIX) ?: ""
+    SheetCategory.PLACE -> if (filters.place == Place.ALL) "" else Filters.placeLabel(filters.place)
+    SheetCategory.PEOPLE -> if (filters.people == People.ANY) "" else filters.people.label
+    SheetCategory.TYPE -> if (filters.kind == FileKind.ANY) "" else filters.kind.label
+}
+
+/** The icon of a category in the sheet, once it is set: the calendar, the place, the people, the type. */
+fun categoryIcon(category: SheetCategory, filters: Filters): String = when (category) {
+    SheetCategory.DATE -> "📅"
+    SheetCategory.PLACE -> placeIcon(filters.place)
+    SheetCategory.PEOPLE -> PEOPLE_ICON
+    SheetCategory.TYPE -> TYPE_ICON
 }
 
 /**
@@ -120,7 +130,7 @@ fun BoxScope.FilterSheet(
                     SheetCategory.entries.forEach { item ->
                         val value = sheetValue(item, filters)
                         CategoryPill(
-                            label = if (value.isEmpty()) item.label else "${item.label} · $value",
+                            label = if (value.isEmpty()) item.label else "${categoryIcon(item, filters)} ${item.label} · $value",
                             selected = item == category,
                             applied = value.isNotEmpty(),
                             onClick = { category = item },
@@ -372,27 +382,29 @@ fun ActiveFilterPills(chips: List<FilterChip>, onRemove: (FilterChip) -> Unit, o
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Palette.Soft)
-                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    .background(Color.White)
+                    .border(1.dp, Palette.Line, RoundedCornerShape(18.dp))
+                    .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 // A tap on the label opens its category in the sheet; only the cross removes the filter.
                 Text(
                     chip.label,
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Palette.Accent,
                     maxLines = 1,
                     modifier = Modifier.clickable { onOpen(chip) },
                 )
                 Text(
                     "✕",
-                    fontSize = 12.sp,
-                    color = Palette.Accent,
+                    fontSize = 13.sp,
+                    color = Palette.Muted,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(11.dp))
                         .clickable { onRemove(chip) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                 )
             }
         }

@@ -48,8 +48,8 @@ class FiltersTest {
         )
         assertEquals(
             listOf(
-                "📅 24 dernières heures", "Lieu · Intérieur", "Personnes · Aucune", "Gros plan",
-                "Camera, Screenshots", "JPG, PNG", "Ressemblance proche",
+                "📅 24 dernières heures", "🏠 Intérieur", "👥 Aucune", "🔍 Gros plan",
+                "📁 Camera, Screenshots", "📄 JPG, PNG", "🎯 Ressemblance proche",
             ),
             filters.chips(TIME).map { it.label },
         )
@@ -70,7 +70,7 @@ class FiltersTest {
     @Test
     fun removingAChipOnlyResetsThatCategory() {
         val filters = Filters(place = Place.INDOOR, date = DateFilter(DatePreset.LAST_7D), folders = setOf("Camera"))
-        val withoutPlace = filters.chips(TIME).first { it.label == "Lieu · Intérieur" }.without
+        val withoutPlace = filters.chips(TIME).first { it.label == "🏠 Intérieur" }.without
         assertEquals(Place.ALL, withoutPlace.place)
         assertEquals(DatePreset.LAST_7D, withoutPlace.date.preset)
         assertEquals(setOf("Camera"), withoutPlace.folders)
@@ -80,9 +80,9 @@ class FiltersTest {
 
     @Test
     fun peopleChipLabels() {
-        assertEquals("Personnes · 1", Filters(people = People.ONE).chips().single().label)
-        assertEquals("Personnes · 2 et plus", Filters(people = People.MANY).chips().single().label)
-        assertEquals("Personnes · Aucune", Filters(people = People.NONE).chips().single().label)
+        assertEquals("👥 1", Filters(people = People.ONE).chips().single().label)
+        assertEquals("👥 2 et plus", Filters(people = People.MANY).chips().single().label)
+        assertEquals("👥 Aucune", Filters(people = People.NONE).chips().single().label)
     }
 
     @Test

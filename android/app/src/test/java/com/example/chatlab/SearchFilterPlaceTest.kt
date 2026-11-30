@@ -27,6 +27,6 @@ class SearchFilterPlaceTest {
 
     @Test
     fun theChipStillShowsThePlace() {
-        assertEquals("Lieu · Intérieur", Filters(place = Place.INDOOR).chips(time).single().label)
+        assertEquals("🏠 Intérieur", Filters(place = Place.INDOOR).chips(time).single().label)
     }
 }

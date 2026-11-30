@@ -107,6 +107,16 @@ enum class Resemblance(val label: String, val floor: Float) {
 }
 
 /** A label of an active filter, and the filters we get by removing it. */
+/** The icons of the pills: a filter selected shows its icon, in front of its value. */
+const val PEOPLE_ICON = "👥"
+const val CLOSE_UP_ICON = "🔍"
+const val FOLDER_ICON = "📁"
+const val TYPE_ICON = "📄"
+const val RESEMBLANCE_ICON = "🎯"
+
+/** The icon of a place: indoors, or outdoors. */
+fun placeIcon(place: Place): String = if (place == Place.OUTDOOR) "🌳" else "🏠"
+
 /** The start of a date pill: the calendar icon, then the dates ("📅 30 nov. 2026 (hier)"). */
 const val DATE_PREFIX = "📅 "
 
@@ -140,16 +150,16 @@ data class Filters(
      */
     fun chips(time: When = WHEN_UNKNOWN): List<FilterChip> = buildList {
         if (date.isActive) add(FilterChip("$DATE_PREFIX${dateLabel(time)}", copy(date = DateFilter()), SheetCategory.DATE))
-        if (place != Place.ALL) add(FilterChip("Lieu · ${placeLabel(place)}", copy(place = Place.ALL), SheetCategory.PLACE))
-        if (people != People.ANY) add(FilterChip("Personnes · ${people.label}", copy(people = People.ANY), SheetCategory.PEOPLE))
-        if (closeUp) add(FilterChip("Gros plan", copy(closeUp = false)))
-        if (folders.isNotEmpty()) add(FilterChip(folders.sorted().joinToString(", "), copy(folders = emptySet())))
+        if (place != Place.ALL) add(FilterChip("${placeIcon(place)} ${placeLabel(place)}", copy(place = Place.ALL), SheetCategory.PLACE))
+        if (people != People.ANY) add(FilterChip("$PEOPLE_ICON ${people.label}", copy(people = People.ANY), SheetCategory.PEOPLE))
+        if (closeUp) add(FilterChip("$CLOSE_UP_ICON Gros plan", copy(closeUp = false)))
+        if (folders.isNotEmpty()) add(FilterChip("$FOLDER_ICON ${folders.sorted().joinToString(", ")}", copy(folders = emptySet())))
         if (types.isNotEmpty()) {
-            add(FilterChip(types.map { FileSniffer.label(it) }.sorted().joinToString(", "), copy(types = emptySet())))
+            add(FilterChip("$TYPE_ICON ${types.map { FileSniffer.label(it) }.sorted().joinToString(", ")}", copy(types = emptySet())))
         }
-        if (kind != FileKind.ANY) add(FilterChip("Type · ${kind.label}", copy(kind = FileKind.ANY), SheetCategory.TYPE))
+        if (kind != FileKind.ANY) add(FilterChip("$TYPE_ICON Type · ${kind.label}", copy(kind = FileKind.ANY), SheetCategory.TYPE))
         if (resemblance != Resemblance.NORMAL) {
-            add(FilterChip("Ressemblance ${resemblance.label.lowercase()}", copy(resemblance = Resemblance.NORMAL)))
+            add(FilterChip("$RESEMBLANCE_ICON Ressemblance ${resemblance.label.lowercase()}", copy(resemblance = Resemblance.NORMAL)))
         }
     }
 
