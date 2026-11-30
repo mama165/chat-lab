@@ -160,6 +160,19 @@ class OfflineDictation(private val context: Context) {
     }
 }
 
+/** The small dot before the listening message: it pulses while the microphone is open. */
+@Composable
+fun ListeningDot() {
+    val transition = rememberInfiniteTransition(label = "dot")
+    val alpha by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(500), repeatMode = RepeatMode.Reverse),
+        label = "dotAlpha",
+    )
+    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(Palette.Accent.copy(alpha = alpha)))
+}
+
 /**
  * The microphone button of the search field. While listening, rings spread out from it and it breathes, so that
  * the person sees the app is listening.
