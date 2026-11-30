@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -145,6 +146,9 @@ fun BoxScope.FilterSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Palette.Page)
+                // The sheet takes the touches that fall on it, on the empty places too: they used to go through to the grey
+                // layer behind, which closes the sheet, so that a tap on the title « Filtres » closed everything.
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
