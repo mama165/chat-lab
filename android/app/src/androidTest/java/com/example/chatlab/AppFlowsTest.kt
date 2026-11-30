@@ -182,7 +182,6 @@ class AppFlowsTest {
     fun settingsOpenAndCloseWithTheArrow() {
         compose.onNodeWithContentDescription("Réglages").performClick()
         compose.onNodeWithText("Dossiers").assertExists()
-        compose.onNodeWithText("Outils de test").assertExists()
         back()
         onSearchScreen()
     }

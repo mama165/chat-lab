@@ -107,7 +107,7 @@ class Analyzer(
         ModelFiles.removeOldCopies(context)
         val models = ModelFiles.folder(context, tree)
         check(OpenCVLoader.initLocal()) { "OpenCV ne s'est pas chargé" }
-        // The test page chooses the arena and the threads; by default, as before the experiment.
+        // The threads come from ThreadBudget, shared by the workers; 0 leaves the runtime's default.
         vision = timed(ModelNames.IMAGES) {
             ai.onnxruntime.OrtSession.SessionOptions().apply {
                 if (threads > 0) setIntraOpNumThreads(threads)
