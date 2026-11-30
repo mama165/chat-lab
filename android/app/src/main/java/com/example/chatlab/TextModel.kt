@@ -67,9 +67,13 @@ object TextModels {
 
     /** The vectors of the last sentences searched, least recently used first out. Used under the lock of vectorFor. */
     private var encodes = 0
+    @Volatile private var encodeStarts = 0
     private var cacheHits = 0
 
     fun encodeCount(): Int = encodes
+
+    /** The calls begun, finished or not: a call in progress already holds hundreds of MB, before it is counted above. */
+    fun encodeStartCount(): Int = encodeStarts
 
     /** Whether the text model is in memory now (its load adds hundreds of megabytes, so the voice measures note it). */
     fun isLoaded(): Boolean = loaded != null
@@ -131,6 +135,7 @@ object TextModels {
         // Measured around the model call only: the native memory before and after, and the time it took.
         val nativeBefore = android.os.Debug.getNativeHeapAllocatedSize()
         val started = System.currentTimeMillis()
+        encodeStarts++
         val vector = get(context).encode(text)
         recent[text] = vector.copyOf()
         encodes++

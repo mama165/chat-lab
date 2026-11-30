@@ -107,7 +107,7 @@ object SearchResults {
         val phrase = Library.fold(query)
         if (phrase.length < 3) return emptyList()
         return entries
-            .filter { Library.fold(it.name).contains(phrase) }
+            .filter { Library.foldedName(it.name).contains(phrase) }
             .sortedByDescending { it.takenMs }
             .map { Match(it, 1f) }
     }

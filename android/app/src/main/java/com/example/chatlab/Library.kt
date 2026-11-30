@@ -142,10 +142,24 @@ object Library {
         return sum
     }
 
+    private val MARKS = Regex("\\p{M}+")
+    private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
+
     /** Lowercase, without accents, punctuation replaced by spaces. */
     fun fold(text: String): String =
         Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .replace(MARKS, "")
+            .replace(NOT_WORD, " ")
             .trim()
+
+    private val foldedNames = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * [fold] of a photo's name, kept: the search looks at every name at each result computation (thousands of photos,
+     * several times a second while typing or speaking), and each [fold] allocates, so the work is done once per name.
+     */
+    fun foldedName(name: String): String {
+        if (foldedNames.size > 50_000) foldedNames.clear()
+        return foldedNames.getOrPut(name) { fold(name) }
+    }
 }

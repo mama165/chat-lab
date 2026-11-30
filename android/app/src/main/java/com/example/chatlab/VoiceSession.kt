@@ -15,7 +15,7 @@ class VoiceSession(
     private val nativeMb: () -> Long,
     private val processMb: () -> Long,
     private val now: () -> Long = System::currentTimeMillis,
-    /** The text model's encodings so far, and whether it is in memory: its load and first call weigh hundreds of MB. */
+    /** The text model's calls begun so far, and whether it is in memory: its load and first call weigh hundreds of MB. */
     private val encodes: () -> Int = { 0 },
     private val textModelLoaded: () -> Boolean = { false },
 ) {
@@ -34,7 +34,8 @@ class VoiceSession(
     private val encodesAtStart = encodes()
     private val textLoadedAtStart = textModelLoaded()
     private var lastText = ""
-    private var quietPeak = nativeAtStart
+    private val quiet = mutableListOf<Long>()
+    private val allNative = mutableListOf<Long>()
     private val timeline = mutableListOf<Triple<Long, Long, Int>>()
 
     /** A sample of the memory, taken at each event of the dictation: the highest values are kept. */
@@ -44,8 +45,10 @@ class VoiceSession(
         val calls = encodes() - encodesAtStart
         nativePeak = maxOf(nativePeak, native)
         processPeak = maxOf(processPeak, processMb())
+        allNative += native
         // Without any call of the text model since the start, what the memory does belongs to the dictation alone.
-        if (calls == 0 && textLoadedAtStart) quietPeak = maxOf(quietPeak, native)
+        // The median is kept, not the peak: the search that follows each phrase makes short peaks of its own.
+        if (calls == 0 && textLoadedAtStart) quiet += native
         // One line of the timeline: when, the native memory, the text model's calls. At most 60, one every second or so.
         if (timeline.size < MAX_POINTS) timeline += Triple(now() - startedAt, native, calls)
     }
@@ -113,7 +116,8 @@ class VoiceSession(
             // The dictation's own weight: only when the text model was already loaded and was not called meanwhile.
             .put("textModelLoadedAtStart", textLoadedAtStart)
             .put("textEncodes", encodes() - encodesAtStart)
-            .put("nativeQuietGrowthMb", if (textLoadedAtStart) quietPeak - nativeAtStart else -1L)
+            .put("nativeQuietGrowthMb", if (textLoadedAtStart && quiet.isNotEmpty()) median(quiet) - nativeAtStart else -1L)
+            .put("nativeMedianMb", if (allNative.isEmpty()) -1L else median(allNative))
             .put("timeline", org.json.JSONArray().also { array ->
                 timeline.forEach { (ms, native, calls) -> array.put(org.json.JSONArray().put(ms).put(native).put(calls)) }
             })
@@ -121,6 +125,8 @@ class VoiceSession(
 
     private companion object {
         const val MAX_POINTS = 60
+
+        fun median(values: List<Long>): Long = values.sorted().let { it[it.size / 2] }
     }
 
     private fun words(text: String) = VoiceRelevance.words(text)
@@ -159,7 +165,7 @@ object VoiceJournal {
     }
 
     fun newSession(): VoiceSession =
-        VoiceSession(::mb, ::processMb, encodes = TextModels::encodeCount, textModelLoaded = TextModels::isLoaded)
+        VoiceSession(::mb, ::processMb, encodes = TextModels::encodeStartCount, textModelLoaded = TextModels::isLoaded)
 
     private fun nativePssMb(): Long {
         val info = android.os.Debug.MemoryInfo()

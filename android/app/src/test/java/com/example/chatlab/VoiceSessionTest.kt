@@ -133,4 +133,18 @@ class VoiceSessionTest {
         assertEquals(60, timeline.length())
         assertEquals(3, timeline.getJSONArray(0).length())
     }
+
+    @Test
+    fun quietGrowthIsTheMedianSoShortPeaksOfTheSearchDoNotCount() {
+        val s = VoiceSession({ native }, { process }, { clock }, encodes = { 0 }, textModelLoaded = { true })
+        for (value in listOf(810L, 1_000L, 812L)) {
+            native = value
+            s.tick()
+        }
+        s.end("stop", "gaufre")
+        val json = s.summary()
+        assertEquals(12L, json.getLong("nativeQuietGrowthMb"))
+        assertEquals(812L, json.getLong("nativeMedianMb"))
+        assertEquals(1_000L, json.getLong("nativePeakMb"))
+    }
 }
