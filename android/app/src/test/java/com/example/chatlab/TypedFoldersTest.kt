@@ -75,6 +75,30 @@ class TypedFoldersTest {
     }
 }
 
+class TypedFoldersWhatsAppTest {
+    @Test
+    fun whatsAppTypedInTheBoxIsAFolder() {
+        for (words in listOf("whatsapp", "WhatsApp", "photos whatsapp", "images WhatsApp")) {
+            val typed = TypedFolders.parse("chaussures $words")
+            assertEquals(words, Origin.WHATSAPP, typed.folder)
+            assertEquals(words, "chaussures", typed.rest)
+        }
+    }
+
+    @Test
+    fun theWordAloneIsNotExplainedButTheLongerOnesAre() {
+        assertEquals(false, TypedFolders.needsExplaining("whatsapp", Origin.WHATSAPP))
+        assertTrue(TypedFolders.needsExplaining("photos whatsapp", Origin.WHATSAPP))
+    }
+
+    @Test
+    fun whatsAppHasAChipAndAnIcon() {
+        assertEquals("💬 WhatsApp", FolderNames.chipLabel(Origin.WHATSAPP))
+        assertEquals("💬 WhatsApp", FolderNames.chipLabel("WhatsApp Images"))
+        assertEquals("WhatsApp", folderValue(Filters(origin = Origin.WHATSAPP)))
+    }
+}
+
 class TypedFoldersExplanationTest {
     @Test
     fun wordsThatAreNotTheNameAreExplained() {

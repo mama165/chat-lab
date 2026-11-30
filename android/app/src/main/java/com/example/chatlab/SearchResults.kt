@@ -78,20 +78,25 @@ object SearchResults {
         // A file name typed again finds its photos first, whatever the description says.
         val named = nameMatches(kept, query)
         val namedKeys = named.map { keyOf(it) }.toSet()
-        val byScore = Library.aboveThreshold(
+        // The same photo kept twice (the camera's, and a blurrier copy) shows once: the original.
+        val above = Library.aboveThreshold(
             candidates.filter { keyOf(it) !in namedKeys },
             filters.resemblance.floor,
             filters.resemblance.margin,
         )
-            .sortedByDescending { it.entry.takenMs }
+        val collapsed = PhotoDuplicates.collapse(above)
+        val byScore = collapsed.kept.sortedByDescending { it.entry.takenMs }
         // A complete file name ("IMG_20261127_093012.jpg") is looked for alone: when it matches, nothing else is shown.
         if (named.isNotEmpty() && isFileName(query)) {
             return SearchOutcome(named, emptyList(), 0, false)
         }
         val close = named + byScore
         val closeKeys = close.map { keyOf(it) }.toSet()
-        val below = candidates.filter { keyOf(it) !in closeKeys && (it.score ?: 0f) >= MoreResults.FLOOR }
+        val belowAll = candidates.filter { keyOf(it) !in closeKeys && (it.score ?: 0f) >= MoreResults.FLOOR }
+        // The same for the less close photos, against the close ones too: a copy of a photo already shown is not offered.
+        val below = if (belowAll.size <= PhotoDuplicates.MAX_COMPARED) PhotoDuplicates.collapse(belowAll, alreadyShown = byScore).kept else belowAll
         val offered = below.take(MoreResults.MAX_EXTRA)
+        if (collapsed.hidden > 0 || below.size < belowAll.size) probe("copies.${collapsed.hidden + belowAll.size - below.size}")
         probe("threshold.end")
         val shown = shownExtra.coerceIn(0, offered.size)
         return SearchOutcome(

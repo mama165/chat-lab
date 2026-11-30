@@ -241,4 +241,15 @@ class FolderScannerTest {
         FolderScanner.scan(JavaDirNode(root), examined = { seen += it })
         assertEquals(listOf(1, 2, 3), seen)
     }
+
+    @Test
+    fun hiddenFoldersAndFilesAreNotAnalysed() {
+        image("a.jpg", "jpg")
+        image(".thumbnails/a.jpg", "jpg")
+        image(".trashed-1700000000-b.jpg", "jpg")
+        image("sub/.hidden/c.jpg", "jpg")
+        image("sub/d.jpg", "jpg")
+        val result = scan()
+        assertEquals(setOf("a.jpg", "d.jpg"), result.candidates.map { it.file.name }.toSet())
+    }
 }
