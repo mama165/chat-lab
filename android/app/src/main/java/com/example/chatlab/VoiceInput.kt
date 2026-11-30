@@ -13,10 +13,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -157,6 +159,35 @@ class OfflineDictation(private val context: Context) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
         const val PERMISSION = Manifest.permission.RECORD_AUDIO
+    }
+}
+
+/**
+ * When nothing has been heard yet, the listening is cut after this time. As soon as a word is heard, even a partial one,
+ * the microphone stays open: the person may be correcting with the keyboard.
+ */
+object ListeningSilence {
+    const val LIMIT_MS = 5000L
+
+    fun cuts(heardAnything: Boolean, partial: String): Boolean = !heardAnything && partial.isEmpty()
+
+    const val MESSAGE = "Rien entendu pendant 5 s : l'écoute est coupée."
+}
+
+/** The stop button, on the left of the microphone while it listens. */
+@Composable
+fun StopButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .border(1.dp, Palette.Accent, CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Arrêter la dictée" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = Modifier.size(14.dp).clip(RoundedCornerShape(3.dp)).background(Palette.Accent))
     }
 }
 

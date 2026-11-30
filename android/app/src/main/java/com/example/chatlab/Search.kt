@@ -18,7 +18,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -252,7 +257,7 @@ fun SearchScreen(
                 onEnd = {
                     listening = false
                     heard = ""
-                    if (!heardAnything) dictationNote = "Je n'ai rien entendu, réessaie."
+                    if (!heardAnything && dictationNote == null) dictationNote = "Je n'ai rien entendu, réessaie."
                 },
                 onError = {
                     listening = false
@@ -264,6 +269,16 @@ fun SearchScreen(
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startDictation() else dictationNote = "Autorise le micro pour dicter la recherche."
+    }
+    // Nothing heard during 5 seconds: the listening is cut, and the message says so.
+    LaunchedEffect(listening) {
+        if (listening) {
+            delay(ListeningSilence.LIMIT_MS)
+            if (ListeningSilence.cuts(heardAnything, heard)) {
+                dictationNote = ListeningSilence.MESSAGE
+                dictation.stop()
+            }
+        }
     }
     // A change of the box that the dictation did not make is a correction with the keyboard: the message says that
     // the listening goes on, then goes back to the words heard.
@@ -459,6 +474,7 @@ fun SearchScreen(
             },
             listening = listening,
             message = dictationMessage,
+            onStop = { dictation.stop() },
             onMic = {
                 if (preparing) {
                     // The model is being loaded: nothing to do yet.
@@ -621,6 +637,7 @@ private fun SearchField(
     listening: Boolean,
     message: String?,
     onMic: () -> Unit,
+    onStop: () -> Unit,
 ) {
     // As in the design: a bare field with a navy underline, and a helper line under it.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -669,6 +686,14 @@ private fun SearchField(
                         .semantics { contentDescription = "Effacer la recherche" }
                         .padding(4.dp),
                 )
+            }
+            // The stop button comes in on the left of the microphone while it listens, and goes out when it stops.
+            AnimatedVisibility(
+                visible = listening,
+                enter = fadeIn() + expandHorizontally(),
+                exit = fadeOut() + shrinkHorizontally(),
+            ) {
+                StopButton(onClick = onStop)
             }
             MicButton(listening = listening, onClick = onMic)
         }
