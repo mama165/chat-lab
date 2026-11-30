@@ -74,3 +74,26 @@ class TypedFoldersTest {
         assertEquals("📁 Download", FolderNames.chipLabel("Download"))
     }
 }
+
+class TypedFoldersExplanationTest {
+    @Test
+    fun wordsThatAreNotTheNameAreExplained() {
+        assertTrue(TypedFolders.needsExplaining("pris par moi", Origin.CAMERA))
+        assertTrue(TypedFolders.needsExplaining("mes photos", Origin.CAMERA))
+        assertTrue(TypedFolders.needsExplaining("avec mon téléphone", Origin.CAMERA))
+        assertTrue(TypedFolders.needsExplaining("screenshot", Origin.SCREENSHOTS))
+    }
+
+    @Test
+    fun theNameItselfIsNotExplained() {
+        assertEquals(false, TypedFolders.needsExplaining("caméra", Origin.CAMERA))
+        assertEquals(false, TypedFolders.needsExplaining("Camera", Origin.CAMERA))
+        assertEquals(false, TypedFolders.needsExplaining("capture d'écran", Origin.SCREENSHOTS))
+        assertEquals(false, TypedFolders.needsExplaining("captures d’écran", Origin.SCREENSHOTS))
+    }
+
+    @Test
+    fun theLineSaysWhatWasUnderstood() {
+        assertEquals("« pris par moi » compris comme 📷 Caméra", TypedFolders.explanation("pris par moi", Origin.CAMERA))
+    }
+}

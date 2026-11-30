@@ -23,6 +23,9 @@ internal const val EMPTY_MESSAGE_DELAY_MS = 600L
 /** How long the note about a word changed by the book of corrections stays under the field. */
 internal const val CORRECTION_NOTE_MS = 4000L
 
+/** How long the line that explains the words understood as a folder stays under the field. */
+internal const val EXPLAIN_NOTE_MS = 4000L
+
 /** How long a dictation stays open after it ends, to learn from what the person changes by hand in the box. */
 internal const val VOICE_FOLLOW_MS = 90_000L
 
