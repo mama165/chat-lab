@@ -227,6 +227,9 @@ class FiltersTest {
         assertTrue(Resemblance.CLOSE.floor > Resemblance.NORMAL.floor)
         assertTrue(Resemblance.NORMAL.floor > Resemblance.WIDE.floor)
         assertTrue(Resemblance.WIDE.floor > MoreResults.FLOOR)
+        // The closer the level, the narrower the band below the best photo.
+        assertTrue(Resemblance.CLOSE.margin < Resemblance.NORMAL.margin)
+        assertTrue(Resemblance.NORMAL.margin < Resemblance.WIDE.margin)
     }
 
     @Test
