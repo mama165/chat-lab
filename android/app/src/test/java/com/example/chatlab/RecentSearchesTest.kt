@@ -45,6 +45,17 @@ class RecentSearchesTest {
     }
 
     @Test
+    fun aFileNameIsNotKept() {
+        assertEquals(listOf("wifi"), RecentSearches.add(listOf("wifi"), "IMG_20261127_093012.jpg"))
+        assertEquals(listOf("gaufre"), RecentSearches.add(emptyList(), "gaufre"))
+    }
+
+    @Test
+    fun aFileNameSavedBeforeIsDroppedWhenReadBack() {
+        assertEquals(listOf("gaufre"), RecentSearches.decode("gaufre\n20261127_generated_name_with_a_very_long_title.webp"))
+    }
+
+    @Test
     fun removeTakesTheWordOutOfTheList() {
         assertEquals(listOf("wifi", "gaufre"), RecentSearches.remove(listOf("facture", "wifi", "gaufre"), "facture"))
     }
