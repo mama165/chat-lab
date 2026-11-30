@@ -15,6 +15,9 @@ import java.util.concurrent.atomic.AtomicLong
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -196,6 +199,36 @@ fun SearchScreen(
     val progress by AnalysisProgress.state.collectAsState()
     val context = LocalContext.current
     val focus = LocalFocusManager.current
+    // The dictation: the words heard are shown under the field while listening, and the final text goes in the box,
+    // which starts the search. Partial words do not search: each search calls the text model.
+    val dictation = remember { OfflineDictation(context) }
+    var listening by remember { mutableStateOf(false) }
+    var dictationMessage by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) { onDispose { dictation.release() } }
+    fun startDictation() {
+        listening = true
+        dictationMessage = "J'écoute…"
+        focus.clearFocus()
+        dictation.start(
+            onPartial = { dictationMessage = "« $it »" },
+            onFinal = { text ->
+                listening = false
+                if (text.isNotEmpty()) {
+                    state.query = text
+                    dictationMessage = null
+                } else {
+                    dictationMessage = "Je n'ai rien entendu, réessaie."
+                }
+            },
+            onError = {
+                listening = false
+                dictationMessage = it
+            },
+        )
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startDictation() else dictationMessage = "Autorise le micro pour dicter la recherche."
+    }
     val query = state.query
     val queryKey = query.trim().lowercase()
     var queryVector by remember { mutableStateOf<FloatArray?>(null) }
@@ -359,6 +392,17 @@ fun SearchScreen(
                 focus.clearFocus()
                 if (!outcome.isEmpty) recents = RecentStore.add(context, query)
             },
+            listening = listening,
+            message = dictationMessage,
+            onMic = {
+                if (listening) {
+                    dictation.stop()
+                } else if (OfflineDictation.hasPermission(context)) {
+                    startDictation()
+                } else {
+                    micPermission.launch(OfflineDictation.PERMISSION)
+                }
+            },
         )
         Spacer(Modifier.height(10.dp))
 
@@ -494,6 +538,9 @@ private fun SearchField(
     value: String,
     onChange: (String) -> Unit,
     onSearch: () -> Unit,
+    listening: Boolean,
+    message: String?,
+    onMic: () -> Unit,
 ) {
     // As in the design: a bare field with a navy underline, and a helper line under it.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -543,9 +590,10 @@ private fun SearchField(
                         .padding(4.dp),
                 )
             }
+            MicButton(listening = listening, onClick = onMic)
         }
         Text(
-            "Par exemple « facture », « wifi » ou « une plage ».",
+            message ?: "Par exemple « facture », « wifi » ou « une plage ».",
             fontSize = 13.sp,
             color = Palette.Muted,
         )
