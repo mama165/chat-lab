@@ -1,7 +1,13 @@
 package com.example.chatlab
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -53,6 +59,34 @@ import androidx.compose.ui.unit.sp
 import com.example.chatlab.ui.Palette
 import com.example.chatlab.ui.PrimaryButton
 import androidx.compose.foundation.shape.CircleShape
+
+/** A tap without the grey ripple of the system: the choice itself shows what was touched. */
+@Composable
+private fun Modifier.plainClickable(onClick: () -> Unit): Modifier =
+    this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+
+/**
+ * Moving from one category to the next by sliding a finger across the content of the sheet. A slide to the left goes to the
+ * next category, a slide to the right to the previous one; at the first and the last there is nothing further, and a slide
+ * that is too short does nothing (a tap that moved a little must not change the category).
+ */
+object SheetSwipe {
+    /** The distance, in dp, from which a slide counts. */
+    const val THRESHOLD_DP = 64f
+
+    /** The category next to [current], [step] places away (1 = next, -1 = previous); null past the ends. */
+    fun neighbour(current: SheetCategory, step: Int): SheetCategory? {
+        val all = SheetCategory.entries
+        return all.getOrNull(all.indexOf(current) + step)
+    }
+
+    /** The category a slide of [dragged] pixels leads to (negative = to the left), or null when it leads nowhere. */
+    fun target(current: SheetCategory, dragged: Float, thresholdPx: Float): SheetCategory? = when {
+        dragged <= -thresholdPx -> neighbour(current, 1)
+        dragged >= thresholdPx -> neighbour(current, -1)
+        else -> null
+    }
+}
 
 /** The categories of the filter sheet, in the order of the chips. */
 enum class SheetCategory(val label: String) {
@@ -163,14 +197,14 @@ fun BoxScope.FilterSheet(
                         color = Palette.Accent,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { state.filters = Filters() }
+                            .plainClickable { state.filters = Filters() }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clickable(onClick = onClose)
+                        .plainClickable(onClose)
                         .semantics { contentDescription = "Fermer les filtres" },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -186,7 +220,28 @@ fun BoxScope.FilterSheet(
                 }
             }
 
-            Crossfade(targetState = category, label = "filtre") { shown ->
+            val thresholdPx = with(androidx.compose.ui.platform.LocalDensity.current) { SheetSwipe.THRESHOLD_DP.dp.toPx() }
+            AnimatedContent(
+                targetState = category,
+                label = "filtre",
+                // The new category comes from the side the finger moves towards, as the tabs are ordered.
+                transitionSpec = {
+                    val forward = targetState.ordinal > initialState.ordinal
+                    (slideInHorizontally(tween(220)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(220)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
+                },
+                modifier = Modifier.pointerInput(category, calendarOpen) {
+                    // Not while the calendar is open: its own gestures come first.
+                    if (calendarOpen) return@pointerInput
+                    var dragged = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragged = 0f },
+                        onDragCancel = { dragged = 0f },
+                        onDragEnd = { SheetSwipe.target(category, dragged, thresholdPx)?.let { category = it } },
+                        onHorizontalDrag = { _, amount -> dragged += amount },
+                    )
+                },
+            ) { shown ->
                 Column(modifier = Modifier.fillMaxWidth().heightIn(min = 250.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (shown) {
                         SheetCategory.FOLDER -> FolderChoices(state, entries)
@@ -267,7 +322,7 @@ private fun SheetCalendar(state: SearchUiState, entries: List<LibraryEntry>, onB
                 fontSize = 22.sp,
                 color = Palette.Muted,
                 modifier = Modifier
-                    .clickable { month = CalendarGrid.previous(month.first, month.second) }
+                    .plainClickable { month = CalendarGrid.previous(month.first, month.second) }
                     .padding(horizontal = 10.dp)
                     .semantics { contentDescription = "Mois précédent" },
             )
@@ -284,7 +339,7 @@ private fun SheetCalendar(state: SearchUiState, entries: List<LibraryEntry>, onB
                 fontSize = 22.sp,
                 color = Palette.Muted,
                 modifier = Modifier
-                    .clickable { month = CalendarGrid.next(month.first, month.second) }
+                    .plainClickable { month = CalendarGrid.next(month.first, month.second) }
                     .padding(horizontal = 10.dp)
                     .semantics { contentDescription = "Mois suivant" },
             )
@@ -315,7 +370,7 @@ private fun SheetCalendar(state: SearchUiState, entries: List<LibraryEntry>, onB
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Palette.Accent,
-                modifier = Modifier.clickable(onClick = onBack).padding(4.dp),
+                modifier = Modifier.plainClickable(onBack).padding(4.dp),
             )
         }
     }
@@ -342,7 +397,7 @@ private fun SheetDay(cell: CalendarCell, selection: DateSelection, modifier: Mod
                     else -> Color.Transparent
                 },
             )
-            .clickable { onTap(day) }
+            .plainClickable { onTap(day) }
             .semantics { contentDescription = "jour ${day.day}" },
         contentAlignment = Alignment.Center,
     ) {
@@ -375,7 +430,7 @@ private fun SheetTab(label: String, selected: Boolean, hasValue: Boolean, onClic
     // and pushed the other tabs off the screen.
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .plainClickable(onClick)
             .drawBehind {
                 if (selected) {
                     val height = 3.dp.toPx()
@@ -421,7 +476,7 @@ private fun ChoiceTile(
             .clip(shape)
             .background(if (selected) Palette.Soft else Color.White)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
-            .clickable(onClick = onClick),
+            .plainClickable(onClick),
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             icon()
@@ -462,7 +517,7 @@ private fun <T> SheetSegments(options: List<T>, selected: T, label: (T) -> Strin
                     .clip(RoundedCornerShape(22.dp))
                     .background(if (on) Color.White else Color.Transparent)
                     .then(if (on) Modifier.border(1.5.dp, Palette.Accent, RoundedCornerShape(22.dp)) else Modifier)
-                    .clickable { onSelect(option) },
+                    .plainClickable { onSelect(option) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label(option), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
@@ -481,7 +536,7 @@ private fun ChoiceBox(label: String, selected: Boolean, modifier: Modifier = Mod
             .clip(shape)
             .background(if (selected) Palette.Soft else Color.White)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
-            .clickable(onClick = onClick)
+            .plainClickable(onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -559,7 +614,7 @@ private fun FolderChoices(state: SearchUiState, entries: List<LibraryEntry>) {
                         .clip(RoundedCornerShape(18.dp))
                         .background(if (on) Palette.Soft else Color.White)
                         .border(if (on) 1.5.dp else 1.dp, if (on) Palette.Accent else Palette.Line, RoundedCornerShape(18.dp))
-                        .clickable { state.filters = filters.copy(folders = filters.folders.toggled(option.name)) }
+                        .plainClickable { state.filters = filters.copy(folders = filters.folders.toggled(option.name)) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,

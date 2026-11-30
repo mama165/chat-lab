@@ -63,4 +63,42 @@ class FilterSheetTest {
     fun fileKindSheetOffersAllImagePdf() {
         assertEquals(listOf("Tous les types", "Image", "PDF"), FileKind.entries.map { it.label })
     }
+
+    @Test
+    fun noTabHasADotWhenNoFilterIsSet() {
+        SheetCategory.entries.forEach { assertEquals(it.name, "", sheetValue(it, Filters())) }
+    }
+
+    @Test
+    fun eachFilterLightsItsOwnTabOnly() {
+        val cases = listOf(
+            SheetCategory.FOLDER to Filters(origin = Origin.CAMERA),
+            SheetCategory.FOLDER to Filters(folders = setOf("DCIM")),
+            SheetCategory.PLACE to Filters(place = Place.OUTDOOR),
+            SheetCategory.PEOPLE to Filters(people = People.MANY),
+            SheetCategory.TYPE to Filters(kind = FileKind.PDF),
+        )
+        for ((lit, filters) in cases) {
+            SheetCategory.entries.forEach { category ->
+                val has = sheetValue(category, filters).isNotEmpty()
+                assertEquals("${category.name} with the filter of ${lit.name}", category == lit, has)
+            }
+        }
+    }
+
+    @Test
+    fun theFolderTabShowsTheIconOfTheOriginChosen() {
+        assertEquals(FolderNames.CAMERA_ICON, categoryIcon(SheetCategory.FOLDER, Filters(origin = Origin.CAMERA)))
+        assertEquals(FolderNames.SCREENSHOT_ICON, categoryIcon(SheetCategory.FOLDER, Filters(origin = Origin.SCREENSHOTS)))
+        assertEquals(FOLDER_ICON, categoryIcon(SheetCategory.FOLDER, Filters(folders = setOf("DCIM"))))
+    }
+
+    @Test
+    fun resettingTheFiltersLightsNoTabAndMakesThemDefault() {
+        val set = Filters(origin = Origin.CAMERA, place = Place.INDOOR, people = People.ONE, kind = FileKind.PDF)
+        assertEquals(false, set.isDefault)
+        val reset = Filters()
+        assertEquals(true, reset.isDefault)
+        SheetCategory.entries.forEach { assertEquals("", sheetValue(it, reset)) }
+    }
 }
