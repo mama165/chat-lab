@@ -441,7 +441,20 @@ fun SearchScreen(
             try {
                 queryVector = withContext(Dispatchers.Default) {
                     SearchStages.mark(context, "encode.start")
-                    TextModels.vectorFor(context, typed.rest).also { SearchStages.mark(context, "encode.end") }
+                    val variants = QueryTemplates.variants(context, typed.rest)
+                    val mode = QueryTemplates.mode(context)
+                    // The comparison of the variants goes to the journal, whichever one is used for the results.
+                    if (variants.size > 1) {
+                        Diagnostics.event(
+                            context,
+                            "queryTemplates",
+                            JSONObject()
+                                .put("query", typed.rest)
+                                .put("mode", mode.name)
+                                .put("variants", QueryTemplates.measure(entries, variants)),
+                        )
+                    }
+                    (variants[mode] ?: variants.getValue(ShortQueryMode.PLAIN)).also { SearchStages.mark(context, "encode.end") }
                 }
             } catch (error: CancellationException) {
                 throw error
