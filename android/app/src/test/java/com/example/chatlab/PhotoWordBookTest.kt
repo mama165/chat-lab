@@ -63,4 +63,17 @@ class PhotoWordBookTest {
         assertEquals(tagged.source, keys.first())
         assertTrue(plain.source in keys)
     }
+
+    @Test fun photosLikeTheRefusedOnesComeAfterTheRealOnes() {
+        val refused = entry("refused", "gaufre", vector = floatArrayOf(1f, 0f), takenMs = 5)
+        // The screenshot-like photo is the most recent: by date it would come first.
+        val alike = entry("alike", "gaufre", vector = floatArrayOf(0.95f, 0.31f), takenMs = 4)
+        val real = entry("real", "gaufre", vector = floatArrayOf(0.1f, 0.99f), takenMs = 1)
+        val ranked = listOf(Match(alike, 0.2f), Match(real, 0.2f))
+        val before = SearchResults.compute(listOf(refused, alike, real), "gaufre", ranked, Filters(), 0, TIME)
+        assertEquals(listOf(alike.source, real.source), before.close.map { SearchResults.keyOf(it) })
+        val book = PhotoWordBook().withNotFor("gaufre", listOf(refused.source))
+        val after = SearchResults.compute(listOf(refused, alike, real), "gaufre", ranked, Filters(), 0, TIME, book)
+        assertEquals(listOf(real.source, alike.source), after.close.map { SearchResults.keyOf(it) })
+    }
 }

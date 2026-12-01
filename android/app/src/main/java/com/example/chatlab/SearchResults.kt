@@ -39,6 +39,9 @@ object MoreResults {
 }
 
 object SearchResults {
+    /** Two photos this alike (the same vectors as the search, photo against photo) count as alike for the photos refused. */
+    const val REFUSED_LOOK_ALIKE = 0.6f
+
     /** Key of a photo: its original address, or its path otherwise. */
     fun keyOf(match: Match): String = match.entry.source.ifBlank { match.entry.path }
 
@@ -92,7 +95,16 @@ object SearchResults {
             filters.resemblance.margin,
         )
         val collapsed = PhotoDuplicates.collapse(above)
-        val byScore = collapsed.kept.sortedByDescending { it.entry.takenMs }
+        // The photos that look like the ones the person refused for these words (a screenshot of a list with a waffle in it)
+        // come after the others: they are not hidden, but they no longer come before the real ones.
+        val refusedVectors = book.refusedKeys(query).mapNotNull { key -> entries.firstOrNull { it.source.ifBlank { it.path } == key }?.vector }
+        val byDate = collapsed.kept.sortedByDescending { it.entry.takenMs }
+        val byScore = if (refusedVectors.isEmpty()) byDate else {
+            val (similar, others) = byDate.partition { match ->
+                match.entry.vector?.let { v -> refusedVectors.any { Library.dot(v, it) >= REFUSED_LOOK_ALIKE } } == true
+            }
+            others + similar
+        }
         // A complete file name ("IMG_20261127_093012.jpg") is looked for alone: when it matches, nothing else is shown.
         if (named.isNotEmpty() && isFileName(query)) {
             return SearchOutcome(named, emptyList(), 0, false)
