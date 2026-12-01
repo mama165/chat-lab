@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -257,78 +258,42 @@ fun ListeningDot() {
 }
 
 /**
- * The microphone button of the search field. While listening, rings spread out from it and it breathes, so that
- * the person sees the app is listening.
+ * The microphone alone, with no circle. A tap starts the listening, and a tap again ends it: while it listens the
+ * microphone is blue, as the state of the app, and it does not blink.
  */
 @Composable
 fun MicButton(listening: Boolean, onClick: () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "mic")
-    val ring by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing)),
-        label = "ring",
-    )
-    val breath by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(700), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse),
-        label = "breath",
-    )
-    // Navy with a white symbol, as in the design; while listening the rings and the stop button tell it is open.
-    val background = Palette.Accent
-    val tint = Color.White
-    // Two rings, half a turn apart, spread out from the button to about twice its size and fade: they are drawn behind
-    // it and are not clipped, so that they leave the button.
+    val tint by animateColorAsState(if (listening) Palette.Accent else Palette.Muted, tween(300), label = "micTint")
     Box(
         modifier = Modifier
             .size(44.dp)
-            .drawBehind {
-                if (listening) {
-                    val base = size.minDimension / 2f
-                    for (phase in listOf(ring, (ring + 0.5f) % 1f)) {
-                        drawCircle(
-                            color = Palette.Accent.copy(alpha = 0.5f * (1f - phase)),
-                            radius = base * (1f + 0.9f * phase),
-                            style = Stroke(width = 2.dp.toPx()),
-                        )
-                    }
-                }
-            },
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = if (listening) "Arrêter la dictée" else "Dicter la recherche" },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(background)
-                .clickable(onClick = onClick)
-                .semantics { contentDescription = if (listening) "Arrêter la dictée" else "Dicter la recherche" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(modifier = Modifier.size(20.dp).scale(breath)) {
-                val w = size.width
-                val h = size.height
-                val stroke = w * 0.14f
-                // The capsule of the microphone, its stand, and its base.
-                drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(w * 0.3f, 0f),
-                    size = Size(w * 0.4f, h * 0.6f),
-                    cornerRadius = CornerRadius(w * 0.2f, w * 0.2f),
-                )
-                drawArc(
-                    color = tint,
-                    startAngle = 0f,
-                    sweepAngle = 180f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.18f, h * 0.22f),
-                    size = Size(w * 0.64f, h * 0.56f),
-                    style = Stroke(width = stroke),
-                )
-                drawLine(tint, Offset(w / 2f, h * 0.78f), Offset(w / 2f, h), strokeWidth = stroke)
-                drawLine(tint, Offset(w * 0.3f, h), Offset(w * 0.7f, h), strokeWidth = stroke)
-            }
+        Canvas(modifier = Modifier.size(22.dp)) {
+            val w = size.width
+            val h = size.height
+            val stroke = w * 0.14f
+            // The capsule of the microphone, its stand, and its base.
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset(w * 0.3f, 0f),
+                size = Size(w * 0.4f, h * 0.6f),
+                cornerRadius = CornerRadius(w * 0.2f, w * 0.2f),
+            )
+            drawArc(
+                color = tint,
+                startAngle = 0f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(w * 0.18f, h * 0.22f),
+                size = Size(w * 0.64f, h * 0.56f),
+                style = Stroke(width = stroke),
+            )
+            drawLine(tint, Offset(w / 2f, h * 0.78f), Offset(w / 2f, h), strokeWidth = stroke)
+            drawLine(tint, Offset(w * 0.3f, h), Offset(w * 0.7f, h), strokeWidth = stroke)
         }
     }
 }
