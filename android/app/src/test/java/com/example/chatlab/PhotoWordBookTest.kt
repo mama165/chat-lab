@@ -88,4 +88,15 @@ class PhotoWordBookTest {
         assertTrue(book.loweredKeys("gaufre").contains(a.source))
         assertFalse(book.isNotFor("gaufre", a.source))
     }
+
+    @Test fun aKeptPhotoComesFirstForItsWords() {
+        val a = entry("a", "gaufre", takenMs = 3)
+        val b = entry("b", "gaufre", takenMs = 2)
+        val c = entry("c", "gaufre", takenMs = 1)
+        val ranked = listOf(Match(a, 0.5f), Match(b, 0.5f), Match(c, 0.5f))
+        val book = PhotoWordBook().withKept("gaufre", listOf(c.source))
+        val outcome = SearchResults.compute(listOf(a, b, c), "gaufre", ranked, Filters(), 0, TIME, book)
+        assertEquals(listOf(c.source, a.source, b.source), outcome.close.map { SearchResults.keyOf(it) })
+        assertEquals(setOf(c.source), book.keptKeys("gaufre"))
+    }
 }

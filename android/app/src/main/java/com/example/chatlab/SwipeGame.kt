@@ -4,7 +4,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,15 +51,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,13 +77,14 @@ import kotlin.math.abs
 /** The answer given to a photo of the game. */
 enum class Verdict { YES, NO, LOWER, SKIP }
 
-/** What the game decided, once finished: the photos refused for the search, and the words posed on them. */
+/**
+ * What the game decided. « Hors sujet » (NO) takes a photo out of this search; « moins pertinent » (LOWER) puts it last
+ * of its results; « OK » (YES) puts it first when the search is made again.
+ */
 class GameResult(
-    /** The photo chosen by the person, and the neighbours refused (swiped to the left). */
     val refusedKeys: List<String>,
-    /** The photos moved to the end of the results (« Plus bas »): they stay, but not before the others. */
     val loweredKeys: List<String>,
-    /** The photos that take the words: the chosen one, and the refused neighbours if « Pareil » is on. */
+    val keptKeys: List<String>,
     val wordedKeys: List<String>,
     val words: List<String>,
 )
@@ -87,10 +99,12 @@ private enum class Stage { WORDS, DECK, SUMMARY }
 
 private fun keyOf(entry: LibraryEntry) = entry.source.ifBlank { entry.path }
 
+private fun plural(count: Int, one: String, many: String) = if (count > 1) many else one
+
 /**
- * The game that follows « Pas pour … » on a photo: the card of words (what the app saw, ideas, a word of one's own), then the
- * photos that look like it, to swipe to the right (yes) or to the left (no), then a summary. [onDone] gets the result, or null
- * when the person leaves without keeping anything.
+ * The game that follows « Retirer » on a photo: the card of words (what the app saw, ideas, a word of one's own), then the
+ * photos that look like it, to answer by a swipe (left: hors sujet, up: moins pertinent, right: OK), then a summary.
+ * [onDone] gets the result, or null when the person leaves without keeping anything.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -107,10 +121,12 @@ fun SwipeGame(
     val verdicts = remember { mutableStateMapOf<String, Verdict>() }
 
     fun result(): GameResult {
-        val refusedNeighbours = neighbours.filter { verdicts[keyOf(it)] == Verdict.NO }.map { keyOf(it) }
+        val byVerdict = { v: Verdict -> neighbours.filter { verdicts[keyOf(it)] == v }.map { keyOf(it) } }
+        val refusedNeighbours = byVerdict(Verdict.NO)
         return GameResult(
             refusedKeys = listOf(keyOf(selected)) + refusedNeighbours,
-            loweredKeys = neighbours.filter { verdicts[keyOf(it)] == Verdict.LOWER }.map { keyOf(it) },
+            loweredKeys = byVerdict(Verdict.LOWER),
+            keptKeys = byVerdict(Verdict.YES),
             wordedKeys = listOf(keyOf(selected)) + if (spread) refusedNeighbours else emptyList(),
             words = chosen.toList(),
         )
@@ -131,6 +147,16 @@ fun SwipeGame(
                         color = Palette.Ink,
                         modifier = Modifier.clickable { onDone(null) },
                     )
+                    // Leaving on purpose: the answers given so far are kept, and the photos not answered stay as they are.
+                    if (stage == Stage.DECK) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.5.dp, Palette.Accent, RoundedCornerShape(16.dp))
+                                .clickable { onDone(result()) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) { Text("Arrêter ici", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent) }
+                    }
                 }
                 when (stage) {
                     Stage.WORDS -> WordsCard(
@@ -156,7 +182,6 @@ fun SwipeGame(
                         verdicts = verdicts,
                         words = chosen.toList(),
                         before = book.wordCount,
-                        spread = spread,
                         onDone = { keep -> onDone(if (keep) result() else null) },
                     )
                 }
@@ -257,9 +282,8 @@ private fun WordsCard(
             modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.5.dp, Palette.Line, RoundedCornerShape(20.dp)).padding(start = 14.dp, end = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("+", fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.padding(end = 8.dp))
             Box(Modifier.weight(1f)) {
-                if (typed.isEmpty()) Text("ton mot à toi…", fontSize = 14.sp, color = Palette.Muted)
+                if (typed.isEmpty()) Text("Choisis un mot qui le décrit…", fontSize = 14.sp, color = Palette.Muted)
                 BasicTextField(
                     value = typed,
                     onValueChange = { typed = it.take(30) },
@@ -282,7 +306,7 @@ private fun WordsCard(
                 chosen.toList().forEach { w -> Chip("$w  ✕", on = true) { chosen.remove(w) } }
             }
             Text(
-                "Elle sortira pour " + chosen.joinToString(", ") { "« $it »" },
+                "Elle sortira quand tu cherches " + chosen.joinToString(", ") { "« $it »" },
                 fontSize = 12.5.sp,
                 color = Palette.Ink,
             )
@@ -290,18 +314,22 @@ private fun WordsCard(
         if (hasNeighbours) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Switch(
-                    checked = spread,
+                    checked = spread && chosen.isNotEmpty(),
+                    enabled = chosen.isNotEmpty(),
                     onCheckedChange = onSpread,
                     colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Color.White),
                 )
-                Text("Pareil pour les voisines que tu retires", fontSize = 12.5.sp, color = Palette.Ink)
+                Column {
+                    Text("Mettre ces mots aux voisines retirées", fontSize = 12.5.sp, color = Palette.Ink)
+                    if (chosen.isEmpty()) Text("Choisis d'abord un mot", fontSize = 11.5.sp, color = Palette.Muted)
+                }
             }
         }
         val count = chosen.size
         Box(
             modifier = Modifier
                 .align(Alignment.End)
-                .width(210.dp)
+                .width(250.dp)
                 .height(46.dp)
                 .clip(RoundedCornerShape(23.dp))
                 .then(if (count == 0) Modifier.border(1.5.dp, Palette.Line, RoundedCornerShape(23.dp)) else Modifier.background(Palette.Accent))
@@ -309,8 +337,8 @@ private fun WordsCard(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (count == 0) "Passer cette étape" else "Ajouter $count mot" + (if (count > 1) "s" else "") + "  ›",
-                fontSize = 15.sp,
+                if (count == 0) "Continuer" else "Ajouter $count " + plural(count, "mot", "mots") + " et continuer  ›",
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (count == 0) Palette.Muted else Color.White,
             )
@@ -328,16 +356,19 @@ private fun Deck(word: String, neighbours: List<LibraryEntry>, verdicts: Mutable
         if (index + 1 >= neighbours.size) onFinished() else index += 1
     }
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             neighbours.forEachIndexed { i, _ ->
                 Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= index) Palette.Accent else Palette.Line))
             }
+            Text(
+                "  ${index + 1} / ${neighbours.size}",
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent,
+            )
         }
-        Text(
-            "${index + 1} / ${neighbours.size}",
-            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent,
-            modifier = Modifier.padding(top = 8.dp).align(Alignment.End),
-        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
             // The next two cards wait behind, a little smaller; the first one follows the finger.
             for (depth in 2 downTo 0) {
@@ -346,26 +377,69 @@ private fun Deck(word: String, neighbours: List<LibraryEntry>, verdicts: Mutable
                     .padding(top = (depth * 14).dp)
                     .scale(1f - depth * 0.05f)
                 if (depth == 0) {
-                    SwipeCard(entry, word, command, { answer(entry, it) }, modifier)
+                    SwipeCard(entry, word, command, { answer(entry, it) }, modifier, onSkip = { answer(entry, Verdict.SKIP) })
                 } else {
                     PhotoCard(entry, word, modifier)
                 }
             }
         }
-        Row(
-            modifier = Modifier.padding(vertical = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(26.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RoundButton("✕", Red, 60) { command = Verdict.NO }
-            RoundButton("↓", Palette.Accent, 48) { command = Verdict.LOWER }
-            RoundButton("?", Palette.Muted, 44) { command = Verdict.SKIP }
-            RoundButton("✓", Green, 60) { command = Verdict.YES }
-        }
         Text(
-            "→ oui · ← retirer · ↓ plus bas · ? passer",
+            "Glisse la photo dans une direction",
             fontSize = 12.sp, color = Palette.Muted, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = 24.dp),
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        // The three answers on one line, equally spaced: hors sujet, moins pertinent (the upward swipe), OK.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 20.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoundButton("✕", Red, 52) { command = Verdict.NO }
+                Text("Hors sujet", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Red)
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Moins pertinent", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent)
+                SwipeUpIcon(Modifier.size(46.dp).clickable { command = Verdict.LOWER })
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoundButton("✓", Green, 52) { command = Verdict.YES }
+                Text("OK", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Green)
+            }
+        }
+    }
+}
+
+/** A phone with a finger that moves up, and an arrow on the screen that pulses: the gesture of « moins pertinent ». */
+@Composable
+private fun SwipeUpIcon(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "swipe-up")
+    val lift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = -8f,
+        animationSpec = infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse),
+        label = "lift",
+    )
+    Canvas(modifier = modifier) {
+        val stroke = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+        val w = size.width
+        val h = size.height
+        // the phone
+        drawRoundRect(
+            color = Palette.Accent,
+            topLeft = Offset(w * 0.28f, h * 0.04f),
+            size = Size(w * 0.44f, h * 0.92f),
+            cornerRadius = CornerRadius(w * 0.1f),
+            style = stroke,
+        )
+        // the arrow on the screen
+        drawLine(Palette.Accent, Offset(w * 0.5f, h * 0.70f), Offset(w * 0.5f, h * 0.34f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+        drawLine(Palette.Accent, Offset(w * 0.42f, h * 0.42f), Offset(w * 0.5f, h * 0.33f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+        drawLine(Palette.Accent, Offset(w * 0.58f, h * 0.42f), Offset(w * 0.5f, h * 0.33f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+        // the finger, moving up and down
+        drawCircle(
+            color = Palette.Accent,
+            radius = w * 0.09f,
+            center = Offset(w * 0.66f, h * 0.62f + lift.dp.toPx()),
         )
     }
 }
@@ -385,7 +459,7 @@ private fun RoundButton(label: String, color: Color, size: Int, onClick: () -> U
 }
 
 @Composable
-private fun PhotoCard(entry: LibraryEntry, word: String, modifier: Modifier = Modifier) {
+private fun PhotoCard(entry: LibraryEntry, word: String, modifier: Modifier = Modifier, onSkip: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(28.dp)
     Column(
         modifier = modifier
@@ -398,13 +472,36 @@ private fun PhotoCard(entry: LibraryEntry, word: String, modifier: Modifier = Mo
         GridThumb(keyOf(entry), Modifier.weight(1f).fillMaxWidth())
         Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
             Text("Un(e) $word ?", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
-            Text("Ressemble à ta photo", fontSize = 12.sp, color = Palette.Muted)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Ressemble à ta photo", fontSize = 12.sp, color = Palette.Muted)
+                if (onSkip != null) {
+                    Text(
+                        "Je ne sais pas",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Palette.Accent,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier.clickable(onClick = onSkip).padding(4.dp),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVerdict: (Verdict) -> Unit, modifier: Modifier = Modifier) {
+private fun SwipeCard(
+    entry: LibraryEntry,
+    word: String,
+    command: Verdict?,
+    onVerdict: (Verdict) -> Unit,
+    modifier: Modifier = Modifier,
+    onSkip: () -> Unit = {},
+) {
     val width = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val height = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val threshold = width * 0.28f
@@ -416,8 +513,9 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
             val (tx, ty) = when (verdict) {
                 Verdict.YES -> width * 1.5f to -40f
                 Verdict.NO -> -width * 1.5f to -40f
-                Verdict.LOWER -> 0f to height * 1.5f
-                Verdict.SKIP -> 0f to -height
+                // « moins pertinent » goes up, with the finger
+                Verdict.LOWER -> 0f to -height * 1.5f
+                Verdict.SKIP -> 0f to 0f
             }
             launch { y.animateTo(ty, tween(260)) }
             x.animateTo(tx, tween(260))
@@ -426,6 +524,7 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
     }
     LaunchedEffect(command) { command?.let { fling(it) } }
     val progress = (x.value / threshold).coerceIn(-1f, 1f)
+    val up = (-y.value / threshold).coerceIn(0f, 1f)
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -439,7 +538,7 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
                         when {
                             x.value > threshold -> fling(Verdict.YES)
                             x.value < -threshold -> fling(Verdict.NO)
-                            y.value > threshold -> fling(Verdict.LOWER)
+                            y.value < -threshold && abs(x.value) < threshold -> fling(Verdict.LOWER)
                             else -> scope.launch {
                                 launch { y.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
                                 x.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
@@ -451,25 +550,14 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
                     change.consume()
                     scope.launch {
                         x.snapTo(x.value + drag.x)
-                        y.snapTo(y.value + drag.y * 0.4f)
+                        // Only the upward drag counts: a drag down springs back.
+                        y.snapTo((y.value + drag.y).coerceAtMost(0f))
                     }
                 }
             },
     ) {
-        PhotoCard(entry, word)
-        // Dragged down (the wording: « plus bas »), a stamp in blue says so.
-        val down = (y.value / threshold).coerceIn(0f, 1f)
-        if (down > 0.3f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .graphicsLayer { alpha = down }
-                    .border(4.dp, Palette.Accent, RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-            ) { Text("PLUS BAS", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Accent) }
-        }
-        // The stamp grows with the drag: « OUI » to the right, « RETIRER » to the left.
+        PhotoCard(entry, word, onSkip = onSkip)
+        // The stamp grows with the drag: « OK » to the right, « HORS SUJET » to the left, « MOINS PERTINENT » upward.
         if (progress != 0f) {
             val yes = progress > 0
             Box(
@@ -480,7 +568,17 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
                     .border(4.dp, if (yes) Green else Red, RoundedCornerShape(12.dp))
                     .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 4.dp),
-            ) { Text(if (yes) "OUI" else "RETIRER", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = if (yes) Green else Red) }
+            ) { Text(if (yes) "OK" else "HORS SUJET", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = if (yes) Green else Red) }
+        }
+        if (up > 0.3f && abs(progress) < 0.3f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .graphicsLayer { alpha = up }
+                    .border(4.dp, Palette.Accent, RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+            ) { Text("MOINS PERTINENT", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Accent) }
         }
     }
 }
@@ -493,7 +591,6 @@ private fun Summary(
     verdicts: Map<String, Verdict>,
     words: List<String>,
     before: Int,
-    spread: Boolean,
     onDone: (keep: Boolean) -> Unit,
 ) {
     val removed = 1 + neighbours.count { verdicts[keyOf(it)] == Verdict.NO }
@@ -519,7 +616,7 @@ private fun Summary(
                     val (mark, color) = when (verdict) {
                         Verdict.NO -> "✕" to Red
                         Verdict.YES -> "✓" to Green
-                        Verdict.LOWER -> "↓" to Palette.Accent
+                        Verdict.LOWER -> "◐" to Palette.Accent
                         Verdict.SKIP -> "?" to Palette.Muted
                     }
                     Box(
@@ -529,12 +626,12 @@ private fun Summary(
                 }
             }
         }
-        Text(
-            "$removed retirée" + (if (removed > 1) "s" else "") + " de « $word »" +
-                (if (lowered > 0) " · $lowered plus bas" else "") +
-                (if (kept > 0) " · $kept gardée" + (if (kept > 1) "s" else "") else ""),
-            fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(top = 14.dp),
-        )
+        val parts = buildList {
+            add("$removed " + plural(removed, "retirée", "retirées"))
+            if (lowered > 0) add("$lowered " + plural(lowered, "moins pertinente", "moins pertinentes"))
+            if (kept > 0) add("$kept " + plural(kept, "gardée", "gardées"))
+        }
+        Text(parts.joinToString(" · ") + " de « $word »", fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(top = 14.dp))
         if (added > 0) {
             Row(
                 modifier = Modifier
@@ -548,9 +645,6 @@ private fun Summary(
                 Text("✦", fontSize = 14.sp, color = Palette.Accent)
                 Text("Tes mots : $before → ${before + added}", fontSize = 14.sp, color = Palette.Ink)
                 Text("+$added", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Green)
-            }
-            if (!spread && neighbours.any { verdicts[keyOf(it)] == Verdict.NO }) {
-                Text("Les mots ne sont posés que sur ta photo", fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(top = 8.dp))
             }
         }
         Spacer(Modifier.height(30.dp))

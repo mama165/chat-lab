@@ -836,7 +836,7 @@ fun SearchScreen(
             SwipeGame(selected = chosen, word = word, neighbours = neighbours, book = book) { result ->
                 game = null
                 if (result != null) {
-                    book = book.withNotFor(word, result.refusedKeys).withLowered(word, result.loweredKeys)
+                    book = book.withNotFor(word, result.refusedKeys).withLowered(word, result.loweredKeys).withKept(word, result.keptKeys)
                         .withWords(result.wordedKeys, result.words)
                     PhotoWordStore.write(context, book)
                 }
