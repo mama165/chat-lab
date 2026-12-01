@@ -836,7 +836,8 @@ fun SearchScreen(
             SwipeGame(selected = chosen, word = word, neighbours = neighbours, book = book) { result ->
                 game = null
                 if (result != null) {
-                    book = book.withNotFor(word, result.refusedKeys).withWords(result.wordedKeys, result.words)
+                    book = book.withNotFor(word, result.refusedKeys).withLowered(word, result.loweredKeys)
+                        .withWords(result.wordedKeys, result.words)
                     PhotoWordStore.write(context, book)
                 }
             }
@@ -1261,7 +1262,7 @@ private fun BoxScope.ResultInfo(entry: LibraryEntry, flash: Float, reveal: Float
                     .clickable(onClick = onRefuse)
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             ) {
-                Text("✕  Pas ça", fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.SemiBold, color = Palette.Accent.copy(alpha = (reveal - 1f).coerceIn(0f, 1f)))
+                Text("✕  Retirer", fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.SemiBold, color = Palette.Accent.copy(alpha = (reveal - 1f).coerceIn(0f, 1f)))
             }
         }
     }
@@ -1506,7 +1507,7 @@ private fun PhotoViewer(source: String, onClose: () -> Unit, onOpenExternal: () 
             // The photo has nothing to do in the search: the same game as the pill of the tile, from the full photo.
             if (onRefuse != null) {
                 Text(
-                    "✕  Pas ça",
+                    "✕  Retirer",
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,

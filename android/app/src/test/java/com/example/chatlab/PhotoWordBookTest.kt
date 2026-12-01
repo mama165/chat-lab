@@ -76,4 +76,16 @@ class PhotoWordBookTest {
         val after = SearchResults.compute(listOf(refused, alike, real), "gaufre", ranked, Filters(), 0, TIME, book)
         assertEquals(listOf(real.source, alike.source), after.close.map { SearchResults.keyOf(it) })
     }
+
+    @Test fun aLoweredPhotoComesAfterTheOthersWithoutBeingRemoved() {
+        val a = entry("a", "gaufre", takenMs = 3)
+        val b = entry("b", "gaufre", takenMs = 2)
+        val c = entry("c", "gaufre", takenMs = 1)
+        val ranked = listOf(Match(a, 0.5f), Match(b, 0.5f), Match(c, 0.5f))
+        val book = PhotoWordBook().withLowered("gaufre", listOf(a.source))
+        val outcome = SearchResults.compute(listOf(a, b, c), "gaufre", ranked, Filters(), 0, TIME, book)
+        assertEquals(listOf(b.source, c.source, a.source), outcome.close.map { SearchResults.keyOf(it) })
+        assertTrue(book.loweredKeys("gaufre").contains(a.source))
+        assertFalse(book.isNotFor("gaufre", a.source))
+    }
 }
