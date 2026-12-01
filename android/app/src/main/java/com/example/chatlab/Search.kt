@@ -822,6 +822,10 @@ fun SearchScreen(
                 onOpenExternal = { openInGallery(context, viewing) },
                 // The photo opened is not there any more: the viewer closes by itself, and the library forgets it.
                 onGone = { entries.firstOrNull { it.source.ifBlank { it.path } == viewing }?.let(onPhotoGone) },
+                onRefuse = if (searchTyped.rest.isNotBlank()) ({
+                    game = entries.firstOrNull { it.source.ifBlank { it.path } == viewing }
+                    viewing = ""
+                }) else null,
             )
         }
         game?.let { chosen ->
@@ -1245,18 +1249,19 @@ private fun BoxScope.ResultInfo(entry: LibraryEntry, flash: Float, reveal: Float
                     textAlign = TextAlign.Center,
                 )
             }
-            // The photo has nothing to do in this search: a pill opens the game (words, then the photos that look like it).
-            if (onRefuse != null) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = (reveal - 2f).coerceIn(0f, 1f) * 0.95f))
-                        .clickable(onClick = onRefuse)
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                ) {
-                    Text("✕  Pas ça", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent.copy(alpha = (reveal - 2f).coerceIn(0f, 1f)))
-                }
+        }
+        // The photo has nothing to do in this search: a pill, at the bottom of the photo, opens the game.
+        if (onRefuse != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = (reveal - 1f).coerceIn(0f, 1f)))
+                    .clickable(onClick = onRefuse)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Text("✕  Pas ça", fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.SemiBold, color = Palette.Accent.copy(alpha = (reveal - 1f).coerceIn(0f, 1f)))
             }
         }
     }
@@ -1416,7 +1421,7 @@ object SearchStages {
 
 /** A photo full screen in the application: a back button at the top, the photo fitted on black. */
 @Composable
-private fun PhotoViewer(source: String, onClose: () -> Unit, onOpenExternal: () -> Unit, onGone: () -> Unit = {}) {
+private fun PhotoViewer(source: String, onClose: () -> Unit, onOpenExternal: () -> Unit, onGone: () -> Unit = {}, onRefuse: (() -> Unit)? = null) {
     val context = LocalContext.current
     var gone by remember(source) { mutableStateOf(false) }
     val image by produceState<ImageBitmap?>(initialValue = null, source) {
@@ -1498,6 +1503,23 @@ private fun PhotoViewer(source: String, onClose: () -> Unit, onOpenExternal: () 
                     .clickable(onClick = onClose)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             )
+            // The photo has nothing to do in the search: the same game as the pill of the tile, from the full photo.
+            if (onRefuse != null) {
+                Text(
+                    "✕  Pas ça",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(12.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFFC2410C))
+                        .clickable(onClick = onRefuse)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
             Text(
                 "Ouvrir dans la galerie",
                 color = Color.White,
