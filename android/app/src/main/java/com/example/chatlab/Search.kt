@@ -560,10 +560,13 @@ fun SearchScreen(
     LaunchedEffect(state.filters.origin) {
         state.query = queryAfterSheetFolder(state.query, state.filters.origin != Origin.ANY)
     }
-    val outcome by produceState(state.lastOutcome, entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time) {
+    // What the person taught the app: the words posed on photos, and the photos refused for a search (the swipe game).
+    var book by remember { mutableStateOf(PhotoWordStore.read(context)) }
+    var game by remember { mutableStateOf<LibraryEntry?>(null) }
+    val outcome by produceState(state.lastOutcome, entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time, book) {
         value = withContext(Dispatchers.Default) {
             SearchStages.mark(context, "outcome.start")
-            SearchResults.compute(entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time) {
+            SearchResults.compute(entries, searchTyped.rest, state.ranked, searchFilters, state.shownExtra, time, book) {
                 SearchStages.mark(context, it)
             }.also { SearchStages.mark(context, "outcome.end") }
         }
@@ -821,6 +824,19 @@ fun SearchScreen(
                 onGone = { entries.firstOrNull { it.source.ifBlank { it.path } == viewing }?.let(onPhotoGone) },
             )
         }
+        game?.let { chosen ->
+            val word = searchTyped.rest.trim()
+            val neighbours = remember(chosen.id) {
+                gameNeighbours(chosen, (latestOutcome.close + latestOutcome.extra).map { it.entry })
+            }
+            SwipeGame(selected = chosen, word = word, neighbours = neighbours, book = book) { result ->
+                game = null
+                if (result != null) {
+                    book = book.withNotFor(word, result.refusedKeys).withWords(result.wordedKeys, result.words)
+                    PhotoWordStore.write(context, book)
+                }
+            }
+        }
         if (perRowControlShown(query, hasResults = !outcome.isEmpty, loading = loading, ranking = waiting == Waiting.RANKING)) {
             PerRowControl(selected = state.perRow, onSelect = { state.perRow = PerRow.clamp(it) })
         }
@@ -869,6 +885,8 @@ fun SearchScreen(
                                 isNew = item.isNew,
                                 highlightKey = state.shownExtra,
                                 resetKey = state.perRow,
+                                canRefuse = searchTyped.rest.isNotBlank(),
+                                onRefuse = { game = it },
                                 onTap = { viewing = item.match.entry.source.ifBlank { item.match.entry.path } },
                                 onGone = onPhotoGone,
                             )
@@ -1113,6 +1131,9 @@ private fun ResultTile(
     resetKey: Int,
     onTap: () -> Unit,
     onGone: (LibraryEntry) -> Unit = {},
+    /** The photo does not belong to the search: « Pas pour … » opens the game of words and swipes. */
+    canRefuse: Boolean = false,
+    onRefuse: (LibraryEntry) -> Unit = {},
 ) {
     val entry = match.entry
     val context = LocalContext.current
@@ -1183,6 +1204,7 @@ private fun ResultTile(
                 flash = flash.value,
                 reveal = reveal.value,
                 onCopy = { copyName(context, entry.name) },
+                onRefuse = if (canRefuse) ({ infoShown = false; onRefuse(entry) }) else null,
             )
         }
     }
@@ -1190,7 +1212,7 @@ private fun ResultTile(
 
 /** The name, folder and date of a photo, centred over the whole photo: each line appears after the previous one. */
 @Composable
-private fun BoxScope.ResultInfo(entry: LibraryEntry, flash: Float, reveal: Float, onCopy: () -> Unit) {
+private fun BoxScope.ResultInfo(entry: LibraryEntry, flash: Float, reveal: Float, onCopy: () -> Unit, onRefuse: (() -> Unit)? = null) {
     val lines = listOfNotNull(
         entry.name,
         entry.folder.takeIf { it.isNotBlank() },
@@ -1222,6 +1244,19 @@ private fun BoxScope.ResultInfo(entry: LibraryEntry, flash: Float, reveal: Float
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
+            }
+            // The photo has nothing to do in this search: a pill opens the game (words, then the photos that look like it).
+            if (onRefuse != null) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = (reveal - 2f).coerceIn(0f, 1f) * 0.95f))
+                        .clickable(onClick = onRefuse)
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text("✕  Pas ça", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent.copy(alpha = (reveal - 2f).coerceIn(0f, 1f)))
+                }
             }
         }
     }
