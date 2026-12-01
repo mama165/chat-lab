@@ -864,8 +864,13 @@ fun SearchScreen(
             }
         }
         if (perRowControlShown(query, hasResults = !outcome.isEmpty, loading = loading, ranking = waiting == Waiting.RANKING)) {
-            ResultsBar(count = outcome.total, sorting = sorting, onToggle = { sorting = !sorting }, hintVisible = sortHint)
-            PerRowControl(selected = state.perRow, onSelect = { state.perRow = PerRow.clamp(it) })
+            ResultsBar(
+                count = outcome.total,
+                sorting = sorting,
+                onToggle = { sorting = !sorting },
+                hintVisible = sortHint,
+                controls = { PerRowControl(selected = state.perRow, onSelect = { state.perRow = PerRow.clamp(it) }) },
+            )
         }
         when {
             loading -> Loading("Veuillez patienter, la bibliothèque se charge…")
@@ -1579,7 +1584,7 @@ private fun decodeLarge(context: Context, location: String, maxSide: Int = 1600)
 @Composable
 private fun PerRowControl(selected: Int, onSelect: (Int) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        modifier = Modifier.padding(bottom = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.End,
     ) {

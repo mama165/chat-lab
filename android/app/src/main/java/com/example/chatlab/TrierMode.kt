@@ -47,12 +47,12 @@ const val UNDO_MS = 3000
 /** An answer given on a photo in « Trier », kept for [UNDO_MS] while it can still be undone. */
 data class PendingAnswer(val key: String, val lower: Boolean, val word: String)
 
-/** The count of results, and the switch « Trier » beside it. */
+/** The count of results, then on the same line as the size controls, « Trier » at the left. */
 @Composable
-fun ResultsBar(count: Int, sorting: Boolean, onToggle: () -> Unit, hintVisible: Boolean) {
+fun ResultsBar(count: Int, sorting: Boolean, onToggle: () -> Unit, hintVisible: Boolean, controls: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(if (count == 1) "1 résultat" else "$count résultats", fontSize = 13.sp, color = Palette.Muted)
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (count == 1) "1 résultat" else "$count résultats", fontSize = 13.sp, color = Palette.Muted)
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -68,6 +68,7 @@ fun ResultsBar(count: Int, sorting: Boolean, onToggle: () -> Unit, hintVisible: 
                     color = if (sorting) Color.White else Palette.Accent,
                 )
             }
+            controls()
         }
         // The two answers, explained once when « Trier » is switched on; it goes by itself.
         AnimatedVisibility(visible = hintVisible, enter = fadeIn(), exit = fadeOut()) {
