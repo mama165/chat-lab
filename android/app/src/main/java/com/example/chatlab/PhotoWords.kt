@@ -15,8 +15,18 @@ data class PhotoWordBook(
     val notFor: Map<String, Set<String>> = emptyMap(),
     /** The photos moved to the end of the results for a search (« Plus bas »): still there, but not before the others. */
     val lowered: Map<String, Set<String>> = emptyMap(),
+    /** The photos said « OK » for a search: they come first when that search is made again. */
+    val kept: Map<String, Set<String>> = emptyMap(),
 ) {
-    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty() && lowered.isEmpty()
+    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty() && lowered.isEmpty() && kept.isEmpty()
+
+    fun keptKeys(query: String): Set<String> = kept[queryKey(query)].orEmpty()
+
+    fun withKept(query: String, keys: Collection<String>): PhotoWordBook {
+        val k = queryKey(query)
+        if (k.isEmpty() || keys.isEmpty()) return this
+        return copy(kept = kept + (k to (kept[k].orEmpty() + keys)))
+    }
 
     fun loweredKeys(query: String): Set<String> = lowered[queryKey(query)].orEmpty()
 
@@ -81,7 +91,9 @@ data class PhotoWordBook(
         notFor.forEach { (query, keys) -> n.put(query, JSONArray(keys.toList())) }
         val l = JSONObject()
         lowered.forEach { (query, keys) -> l.put(query, JSONArray(keys.toList())) }
-        return JSONObject().put("words", w).put("notFor", n).put("lowered", l).toString()
+        val kp = JSONObject()
+        kept.forEach { (query, keys) -> kp.put(query, JSONArray(keys.toList())) }
+        return JSONObject().put("words", w).put("notFor", n).put("lowered", l).put("kept", kp).toString()
     }
 
     companion object {
@@ -96,6 +108,9 @@ data class PhotoWordBook(
                     notFor = n.keys().asSequence().associateWith { key -> n.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } },
                     lowered = root.optJSONObject("lowered")?.let { l ->
                         l.keys().asSequence().associateWith { key -> l.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } }
+                    } ?: emptyMap(),
+                    kept = root.optJSONObject("kept")?.let { k ->
+                        k.keys().asSequence().associateWith { key -> k.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } }
                     } ?: emptyMap(),
                 )
             } catch (e: Exception) {

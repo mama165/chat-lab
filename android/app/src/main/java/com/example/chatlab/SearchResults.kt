@@ -100,15 +100,18 @@ object SearchResults {
         val refusedVectors = book.refusedKeys(query).mapNotNull { key -> entries.firstOrNull { it.source.ifBlank { it.path } == key }?.vector }
         val byDate = collapsed.kept.sortedByDescending { it.entry.takenMs }
         // « Plus bas » photos go last, whatever their date or their look.
+        // « OK » photos for these words come first; « moins pertinent » ones last.
+        val keptForWords = book.keptKeys(query)
+        val (keptFirst, others) = byDate.partition { keyOf(it) in keptForWords }
         val lowered = book.loweredKeys(query)
-        val (demoted, notDemoted) = byDate.partition { keyOf(it) in lowered }
+        val (demoted, notDemoted) = others.partition { keyOf(it) in lowered }
         val ordered = if (refusedVectors.isEmpty()) notDemoted else {
             val (similar, others) = notDemoted.partition { match ->
                 match.entry.vector?.let { v -> refusedVectors.any { Library.dot(v, it) >= REFUSED_LOOK_ALIKE } } == true
             }
             others + similar
         }
-        val byScore = ordered + demoted
+        val byScore = keptFirst + ordered + demoted
         // A complete file name ("IMG_20261127_093012.jpg") is looked for alone: when it matches, nothing else is shown.
         if (named.isNotEmpty() && isFileName(query)) {
             return SearchOutcome(named, emptyList(), 0, false)
