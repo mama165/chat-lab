@@ -20,6 +20,9 @@ data class PhotoWordBook(
 
     fun wordsOf(key: String): List<String> = words[key].orEmpty()
 
+    /** The photos refused for these words. */
+    fun refusedKeys(query: String): Set<String> = notFor[queryKey(query)].orEmpty()
+
     fun isNotFor(query: String, key: String): Boolean = notFor[queryKey(query)]?.contains(key) == true
 
     /** True when every word of the query is found in a word of the photo. */
