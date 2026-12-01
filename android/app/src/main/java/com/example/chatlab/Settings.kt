@@ -90,8 +90,34 @@ fun SettingsPage(
         Divider()
         Block { CorrectionsRow() }
         Divider()
+        Block { ShortQueryRow() }
+        Divider()
         WipeSection(dataVersion = dataVersion, onWiped = onWiped)
         Spacer16()
+    }
+}
+
+/** Test: how a query of one to three words is turned into a vector. */
+@Composable
+private fun ShortQueryRow() {
+    val context = LocalContext.current
+    var mode by remember { mutableStateOf(QueryTemplates.mode(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Test · mots courts", fontSize = 15.sp, color = Palette.Ink)
+        com.example.chatlab.ui.Segmented(
+            options = ShortQueryMode.entries,
+            selected = mode,
+            label = { it.label },
+            onSelect = {
+                mode = it
+                QueryTemplates.setMode(context, it)
+            },
+        )
+        Text(
+            "Pour une recherche d'un à trois mots. Le journal compare les trois façons à chaque recherche.",
+            fontSize = 12.sp,
+            color = Palette.Muted,
+        )
     }
 }
 
