@@ -263,7 +263,7 @@ fun ListeningDot() {
  */
 @Composable
 fun MicButton(listening: Boolean, onClick: () -> Unit) {
-    val tint by animateColorAsState(if (listening) Palette.Accent else Palette.Muted, tween(300), label = "micTint")
+    val tint by animateColorAsState(if (listening) Color(0xFFE11D2E) else Palette.Muted, tween(300), label = "micTint")
     Box(
         modifier = Modifier
             .size(44.dp)
