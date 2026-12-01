@@ -84,6 +84,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -597,6 +598,26 @@ fun SearchScreen(
             closeVoice(session, "boxEmpty")
         }
     }
+    // « Trier »: the answers on the grid itself. An answer waits for UNDO_MS, where it can be undone, then it is kept.
+    var sorting by remember { mutableStateOf(false) }
+    var sortHint by remember { mutableStateOf(false) }
+    LaunchedEffect(sorting) {
+        sortHint = sorting
+        if (sorting) {
+            delay(4000)
+            sortHint = false
+        }
+    }
+    val pendingAnswers = remember { mutableStateMapOf<String, PendingAnswer>() }
+    fun answerPhoto(entry: LibraryEntry, lower: Boolean) {
+        val key = entry.source.ifBlank { entry.path }
+        pendingAnswers[key] = PendingAnswer(key, lower, searchTyped.rest.trim())
+    }
+    fun keepAnswer(answer: PendingAnswer) {
+        pendingAnswers.remove(answer.key)
+        book = if (answer.lower) book.withLowered(answer.word, listOf(answer.key)) else book.withNotFor(answer.word, listOf(answer.key))
+        PhotoWordStore.write(context, book)
+    }
     val rows = remember(outcome, state.newFrom, searchQuery) { resultItems(outcome, searchQuery, state.newFrom) }
     val latestOutcome by rememberUpdatedState(outcome)
 
@@ -843,6 +864,7 @@ fun SearchScreen(
             }
         }
         if (perRowControlShown(query, hasResults = !outcome.isEmpty, loading = loading, ranking = waiting == Waiting.RANKING)) {
+            ResultsBar(count = outcome.total, sorting = sorting, onToggle = { sorting = !sorting }, hintVisible = sortHint)
             PerRowControl(selected = state.perRow, onSelect = { state.perRow = PerRow.clamp(it) })
         }
         when {
@@ -894,6 +916,12 @@ fun SearchScreen(
                                 onRefuse = { game = it },
                                 onTap = { viewing = item.match.entry.source.ifBlank { item.match.entry.path } },
                                 onGone = onPhotoGone,
+                                sorting = sorting,
+                                pending = pendingAnswers[SearchResults.keyOf(item.match)],
+                                onRemove = { answerPhoto(item.match.entry, lower = false) },
+                                onLower = { answerPhoto(item.match.entry, lower = true) },
+                                onUndo = { pendingAnswers.remove(SearchResults.keyOf(item.match)) },
+                                onExpire = { pendingAnswers[SearchResults.keyOf(item.match)]?.let(::keepAnswer) },
                             )
                         }
                         is ResultItem.Controls -> Row(
@@ -965,7 +993,7 @@ private fun SearchField(
             Box(modifier = Modifier.weight(1f)) {
                 if (value.isEmpty()) {
                     Text(
-                        "Parle ou écris… 🎙️",
+                        "Dis ce que tu cherches",
                         fontSize = 17.sp,
                         color = Palette.Muted,
                         maxLines = 1,
@@ -1014,14 +1042,6 @@ private fun SearchField(
                         .semantics { contentDescription = "Effacer la recherche" }
                         .padding(4.dp),
                 )
-            }
-            // The stop button comes in on the left of the microphone while it listens, and goes out when it stops.
-            AnimatedVisibility(
-                visible = listening,
-                enter = fadeIn() + expandHorizontally(),
-                exit = fadeOut() + shrinkHorizontally(),
-            ) {
-                StopButton(onClick = onStop)
             }
             MicButton(listening = listening, onClick = onMic)
         }
@@ -1136,6 +1156,13 @@ private fun ResultTile(
     resetKey: Int,
     onTap: () -> Unit,
     onGone: (LibraryEntry) -> Unit = {},
+    /** « Trier »: the two answers show on the photo, the folder does not. */
+    sorting: Boolean = false,
+    pending: PendingAnswer? = null,
+    onRemove: () -> Unit = {},
+    onLower: () -> Unit = {},
+    onUndo: () -> Unit = {},
+    onExpire: () -> Unit = {},
     /** The photo does not belong to the search: « Pas pour … » opens the game of words and swipes. */
     canRefuse: Boolean = false,
     onRefuse: (LibraryEntry) -> Unit = {},
@@ -1182,7 +1209,7 @@ private fun ResultTile(
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         when (withTimeoutOrNull(HOLD_MS) { trackPress(down, touchSlop) }) {
                             // While the information is shown, a tap is for it, not for the photo.
-                            PressOutcome.TAP -> if (!infoShown) onTap()
+                            PressOutcome.TAP -> if (!infoShown && !sorting) onTap()
                             PressOutcome.MOVED -> Unit
                             null -> {
                                 infoShown = true
@@ -1202,7 +1229,9 @@ private fun ResultTile(
                 .clip(RoundedCornerShape(16.dp)),
         )
         // Where the photo comes from: a camera, or a screen for the screenshots.
-        FolderBadge(Origin.of(entry), Modifier.align(Alignment.BottomStart).padding(8.dp))
+        if (!sorting && pending == null) FolderBadge(Origin.of(entry), Modifier.align(Alignment.BottomStart).padding(8.dp))
+        if (sorting && pending == null) SortButtons(onRemove = onRemove, onLower = onLower)
+        pending?.let { answer -> UndoOverlay(answer, onUndo = onUndo, onExpire = onExpire) }
         if (infoShown) {
             ResultInfo(
                 entry = entry,
