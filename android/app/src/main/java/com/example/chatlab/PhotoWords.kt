@@ -1,0 +1,100 @@
+package com.example.chatlab
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * What the person taught the app about their photos:
+ * - [words]: the words posed on a photo ("amies", "intérieur"), found by the search like the words of its description;
+ * - [notFor]: the photos refused for a search ("gaufre"): they do not come back in its results.
+ * A photo is known by its key (its address, or its path).
+ */
+data class PhotoWordBook(
+    val words: Map<String, List<String>> = emptyMap(),
+    val notFor: Map<String, Set<String>> = emptyMap(),
+) {
+    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty()
+
+    private fun queryKey(query: String) = Library.fold(query).trim()
+
+    fun wordsOf(key: String): List<String> = words[key].orEmpty()
+
+    fun isNotFor(query: String, key: String): Boolean = notFor[queryKey(query)]?.contains(key) == true
+
+    /** True when every word of the query is found in a word of the photo. */
+    fun matches(query: String, key: String): Boolean {
+        val wanted = WordSearch.words(query)
+        val own = words[key].orEmpty().map { Library.fold(it) }
+        if (wanted.isEmpty() || own.isEmpty()) return false
+        return wanted.all { word -> own.any { it.contains(word) } }
+    }
+
+    fun withNotFor(query: String, keys: Collection<String>): PhotoWordBook {
+        val k = queryKey(query)
+        if (k.isEmpty() || keys.isEmpty()) return this
+        return copy(notFor = notFor + (k to (notFor[k].orEmpty() + keys)))
+    }
+
+    fun withWords(keys: Collection<String>, added: List<String>): PhotoWordBook {
+        val clean = added.map { it.trim() }.filter { it.isNotEmpty() }
+        if (keys.isEmpty() || clean.isEmpty()) return this
+        var next = words
+        for (key in keys) {
+            val known = next[key].orEmpty()
+            val merged = known + clean.filter { word -> known.none { Library.fold(it) == Library.fold(word) } }
+            next = next + (key to merged)
+        }
+        return copy(words = next)
+    }
+
+    /** A photo takes back its place in a search it was refused for (the « Annuler » of the game). */
+    fun withoutNotFor(query: String, keys: Collection<String>): PhotoWordBook {
+        val k = queryKey(query)
+        val left = notFor[k].orEmpty() - keys.toSet()
+        return copy(notFor = if (left.isEmpty()) notFor - k else notFor + (k to left))
+    }
+
+    /** The words already used, the most used first: they come back as ideas in the card of words. */
+    fun popularWords(max: Int = 12): List<String> =
+        words.values.flatten().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(max)
+
+    val wordCount: Int get() = words.values.flatten().map { Library.fold(it) }.toSet().size
+
+    fun encode(): String {
+        val w = JSONObject()
+        words.forEach { (key, list) -> w.put(key, JSONArray(list)) }
+        val n = JSONObject()
+        notFor.forEach { (query, keys) -> n.put(query, JSONArray(keys.toList())) }
+        return JSONObject().put("words", w).put("notFor", n).toString()
+    }
+
+    companion object {
+        fun decode(text: String?): PhotoWordBook {
+            if (text.isNullOrBlank()) return PhotoWordBook()
+            return try {
+                val root = JSONObject(text)
+                val w = root.optJSONObject("words") ?: JSONObject()
+                val n = root.optJSONObject("notFor") ?: JSONObject()
+                PhotoWordBook(
+                    words = w.keys().asSequence().associateWith { key -> w.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } } },
+                    notFor = n.keys().asSequence().associateWith { key -> n.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } },
+                )
+            } catch (e: Exception) {
+                PhotoWordBook()
+            }
+        }
+    }
+}
+
+/** The book, kept in the preferences of the application. */
+object PhotoWordStore {
+    private const val KEY = "photo_words"
+
+    fun read(context: Context): PhotoWordBook =
+        PhotoWordBook.decode(context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY, null))
+
+    fun write(context: Context, book: PhotoWordBook) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY, book.encode()).apply()
+    }
+}

@@ -54,13 +54,18 @@ object SearchResults {
         filters: Filters,
         shownExtra: Int,
         time: When,
+        /** The words posed by the person on photos, and the photos refused for a search. */
+        book: PhotoWordBook = PhotoWordBook(),
         /** Called at each step, with its name: for the journal. Does nothing by default. */
         probe: (String) -> Unit = {},
     ): SearchOutcome {
         // Without words, a date alone still lists its photos: the ones of that date, in the order of the day.
         if (query.isBlank() && !filters.date.isActive) return SearchOutcome.EMPTY
         probe("kept.start")
-        val kept = distinctById(entries, { it.source.ifBlank { it.path } }).filter { filters.matches(it, time) }
+        val kept = distinctById(entries, { it.source.ifBlank { it.path } })
+            .filter { filters.matches(it, time) }
+            // A photo refused for these words (« Pas ça » in the game) does not come back in their results.
+            .filter { query.isBlank() || !book.isNotFor(query, it.source.ifBlank { it.path }) }
         probe("kept.end")
         if (query.isBlank()) {
             val day = kept.sortedByDescending { it.takenMs }
@@ -76,7 +81,9 @@ object SearchResults {
         probe("threshold.start")
         // The score decides which photos come (the threshold); the order shown is always the most recent first.
         // A file name typed again finds its photos first, whatever the description says.
-        val named = nameMatches(kept, query)
+        // The photos the person gave these words to come first too, with the file names.
+        val tagged = kept.filter { book.matches(query, it.source.ifBlank { it.path }) }.sortedByDescending { it.takenMs }.map { Match(it, 1f) }
+        val named = (nameMatches(kept, query) + tagged).distinctBy { keyOf(it) }
         val namedKeys = named.map { keyOf(it) }.toSet()
         // The same photo kept twice (the camera's, and a blurrier copy) shows once: the original.
         val above = Library.aboveThreshold(
