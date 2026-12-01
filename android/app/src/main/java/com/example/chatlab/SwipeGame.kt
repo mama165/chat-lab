@@ -64,12 +64,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** The answer given to a photo of the game. */
-enum class Verdict { YES, NO, SKIP }
+enum class Verdict { YES, NO, LOWER, SKIP }
 
 /** What the game decided, once finished: the photos refused for the search, and the words posed on them. */
 class GameResult(
     /** The photo chosen by the person, and the neighbours refused (swiped to the left). */
     val refusedKeys: List<String>,
+    /** The photos moved to the end of the results (« Plus bas »): they stay, but not before the others. */
+    val loweredKeys: List<String>,
     /** The photos that take the words: the chosen one, and the refused neighbours if « Pareil » is on. */
     val wordedKeys: List<String>,
     val words: List<String>,
@@ -108,6 +110,7 @@ fun SwipeGame(
         val refusedNeighbours = neighbours.filter { verdicts[keyOf(it)] == Verdict.NO }.map { keyOf(it) }
         return GameResult(
             refusedKeys = listOf(keyOf(selected)) + refusedNeighbours,
+            loweredKeys = neighbours.filter { verdicts[keyOf(it)] == Verdict.LOWER }.map { keyOf(it) },
             wordedKeys = listOf(keyOf(selected)) + if (spread) refusedNeighbours else emptyList(),
             words = chosen.toList(),
         )
@@ -355,11 +358,12 @@ private fun Deck(word: String, neighbours: List<LibraryEntry>, verdicts: Mutable
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RoundButton("✕", Red, 60) { command = Verdict.NO }
+            RoundButton("↓", Palette.Accent, 48) { command = Verdict.LOWER }
             RoundButton("?", Palette.Muted, 44) { command = Verdict.SKIP }
             RoundButton("✓", Green, 60) { command = Verdict.YES }
         }
         Text(
-            "À droite : oui · À gauche : pas ça · Un doute ? Touche ?",
+            "→ oui · ← retirer · ↓ plus bas · ? passer",
             fontSize = 12.sp, color = Palette.Muted, textAlign = TextAlign.Center,
             modifier = Modifier.padding(bottom = 24.dp),
         )
@@ -412,6 +416,7 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
             val (tx, ty) = when (verdict) {
                 Verdict.YES -> width * 1.5f to -40f
                 Verdict.NO -> -width * 1.5f to -40f
+                Verdict.LOWER -> 0f to height * 1.5f
                 Verdict.SKIP -> 0f to -height
             }
             launch { y.animateTo(ty, tween(260)) }
@@ -434,6 +439,7 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
                         when {
                             x.value > threshold -> fling(Verdict.YES)
                             x.value < -threshold -> fling(Verdict.NO)
+                            y.value > threshold -> fling(Verdict.LOWER)
                             else -> scope.launch {
                                 launch { y.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
                                 x.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
@@ -451,7 +457,19 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
             },
     ) {
         PhotoCard(entry, word)
-        // The stamp grows with the drag: « OUI » to the right, « PAS ÇA » to the left.
+        // Dragged down (the wording: « plus bas »), a stamp in blue says so.
+        val down = (y.value / threshold).coerceIn(0f, 1f)
+        if (down > 0.3f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .graphicsLayer { alpha = down }
+                    .border(4.dp, Palette.Accent, RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+            ) { Text("PLUS BAS", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Accent) }
+        }
+        // The stamp grows with the drag: « OUI » to the right, « RETIRER » to the left.
         if (progress != 0f) {
             val yes = progress > 0
             Box(
@@ -462,7 +480,7 @@ private fun SwipeCard(entry: LibraryEntry, word: String, command: Verdict?, onVe
                     .border(4.dp, if (yes) Green else Red, RoundedCornerShape(12.dp))
                     .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 4.dp),
-            ) { Text(if (yes) "OUI" else "PAS ÇA", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = if (yes) Green else Red) }
+            ) { Text(if (yes) "OUI" else "RETIRER", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = if (yes) Green else Red) }
         }
     }
 }
@@ -479,6 +497,7 @@ private fun Summary(
     onDone: (keep: Boolean) -> Unit,
 ) {
     val removed = 1 + neighbours.count { verdicts[keyOf(it)] == Verdict.NO }
+    val lowered = neighbours.count { verdicts[keyOf(it)] == Verdict.LOWER }
     val kept = neighbours.count { verdicts[keyOf(it)] == Verdict.YES }
     val scale = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)) }
@@ -500,6 +519,7 @@ private fun Summary(
                     val (mark, color) = when (verdict) {
                         Verdict.NO -> "✕" to Red
                         Verdict.YES -> "✓" to Green
+                        Verdict.LOWER -> "↓" to Palette.Accent
                         Verdict.SKIP -> "?" to Palette.Muted
                     }
                     Box(
@@ -510,7 +530,9 @@ private fun Summary(
             }
         }
         Text(
-            "$removed photo" + (if (removed > 1) "s" else "") + " de moins dans « $word »" + if (kept > 0) " · $kept gardée" + (if (kept > 1) "s" else "") else "",
+            "$removed retirée" + (if (removed > 1) "s" else "") + " de « $word »" +
+                (if (lowered > 0) " · $lowered plus bas" else "") +
+                (if (kept > 0) " · $kept gardée" + (if (kept > 1) "s" else "") else ""),
             fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(top = 14.dp),
         )
         if (added > 0) {

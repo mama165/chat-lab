@@ -67,7 +67,7 @@ object SearchResults {
         probe("kept.start")
         val kept = distinctById(entries, { it.source.ifBlank { it.path } })
             .filter { filters.matches(it, time) }
-            // A photo refused for these words (« Pas ça » in the game) does not come back in their results.
+            // A photo refused for these words (« Retirer » in the game) does not come back in their results.
             .filter { query.isBlank() || !book.isNotFor(query, it.source.ifBlank { it.path }) }
         probe("kept.end")
         if (query.isBlank()) {
@@ -99,12 +99,16 @@ object SearchResults {
         // come after the others: they are not hidden, but they no longer come before the real ones.
         val refusedVectors = book.refusedKeys(query).mapNotNull { key -> entries.firstOrNull { it.source.ifBlank { it.path } == key }?.vector }
         val byDate = collapsed.kept.sortedByDescending { it.entry.takenMs }
-        val byScore = if (refusedVectors.isEmpty()) byDate else {
-            val (similar, others) = byDate.partition { match ->
+        // « Plus bas » photos go last, whatever their date or their look.
+        val lowered = book.loweredKeys(query)
+        val (demoted, notDemoted) = byDate.partition { keyOf(it) in lowered }
+        val ordered = if (refusedVectors.isEmpty()) notDemoted else {
+            val (similar, others) = notDemoted.partition { match ->
                 match.entry.vector?.let { v -> refusedVectors.any { Library.dot(v, it) >= REFUSED_LOOK_ALIKE } } == true
             }
             others + similar
         }
+        val byScore = ordered + demoted
         // A complete file name ("IMG_20261127_093012.jpg") is looked for alone: when it matches, nothing else is shown.
         if (named.isNotEmpty() && isFileName(query)) {
             return SearchOutcome(named, emptyList(), 0, false)

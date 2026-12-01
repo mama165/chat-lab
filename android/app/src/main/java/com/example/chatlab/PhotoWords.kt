@@ -13,8 +13,18 @@ import org.json.JSONObject
 data class PhotoWordBook(
     val words: Map<String, List<String>> = emptyMap(),
     val notFor: Map<String, Set<String>> = emptyMap(),
+    /** The photos moved to the end of the results for a search (« Plus bas »): still there, but not before the others. */
+    val lowered: Map<String, Set<String>> = emptyMap(),
 ) {
-    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty()
+    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty() && lowered.isEmpty()
+
+    fun loweredKeys(query: String): Set<String> = lowered[queryKey(query)].orEmpty()
+
+    fun withLowered(query: String, keys: Collection<String>): PhotoWordBook {
+        val k = queryKey(query)
+        if (k.isEmpty() || keys.isEmpty()) return this
+        return copy(lowered = lowered + (k to (lowered[k].orEmpty() + keys)))
+    }
 
     private fun queryKey(query: String) = Library.fold(query).trim()
 
@@ -69,7 +79,9 @@ data class PhotoWordBook(
         words.forEach { (key, list) -> w.put(key, JSONArray(list)) }
         val n = JSONObject()
         notFor.forEach { (query, keys) -> n.put(query, JSONArray(keys.toList())) }
-        return JSONObject().put("words", w).put("notFor", n).toString()
+        val l = JSONObject()
+        lowered.forEach { (query, keys) -> l.put(query, JSONArray(keys.toList())) }
+        return JSONObject().put("words", w).put("notFor", n).put("lowered", l).toString()
     }
 
     companion object {
@@ -82,6 +94,9 @@ data class PhotoWordBook(
                 PhotoWordBook(
                     words = w.keys().asSequence().associateWith { key -> w.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } } },
                     notFor = n.keys().asSequence().associateWith { key -> n.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } },
+                    lowered = root.optJSONObject("lowered")?.let { l ->
+                        l.keys().asSequence().associateWith { key -> l.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } }
+                    } ?: emptyMap(),
                 )
             } catch (e: Exception) {
                 PhotoWordBook()
