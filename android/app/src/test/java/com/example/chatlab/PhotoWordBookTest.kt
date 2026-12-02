@@ -99,4 +99,15 @@ class PhotoWordBookTest {
         assertEquals(listOf(c.source, a.source, b.source), outcome.close.map { SearchResults.keyOf(it) })
         assertEquals(setOf(c.source), book.keptKeys("gaufre"))
     }
+
+    @Test fun aPhotoPutFirstByHandComesFirstAndTheLastOneBeforeIt() {
+        val a = entry("a", "gaufre", takenMs = 3)
+        val b = entry("b", "gaufre", takenMs = 2)
+        val c = entry("c", "gaufre", takenMs = 1)
+        val ranked = listOf(Match(a, 0.5f), Match(b, 0.5f), Match(c, 0.5f))
+        val book = PhotoWordBook().withTop("gaufre", c.source).withTop("gaufre", b.source)
+        val outcome = SearchResults.compute(listOf(a, b, c), "gaufre", ranked, Filters(), 0, TIME, book)
+        assertEquals(listOf(b.source, c.source, a.source), outcome.close.map { SearchResults.keyOf(it) })
+        assertEquals(listOf(b.source, c.source), book.topKeys("gaufre"))
+    }
 }

@@ -609,13 +609,17 @@ fun SearchScreen(
         }
     }
     val pendingAnswers = remember { mutableStateMapOf<String, PendingAnswer>() }
-    fun answerPhoto(entry: LibraryEntry, lower: Boolean) {
+    fun answerPhoto(entry: LibraryEntry, answer: Answer) {
         val key = entry.source.ifBlank { entry.path }
-        pendingAnswers[key] = PendingAnswer(key, lower, searchTyped.rest.trim())
+        pendingAnswers[key] = PendingAnswer(key, answer, searchTyped.rest.trim())
     }
     fun keepAnswer(answer: PendingAnswer) {
         pendingAnswers.remove(answer.key)
-        book = if (answer.lower) book.withLowered(answer.word, listOf(answer.key)) else book.withNotFor(answer.word, listOf(answer.key))
+        book = when (answer.answer) {
+            Answer.REMOVE -> book.withNotFor(answer.word, listOf(answer.key))
+            Answer.LOWER -> book.withLowered(answer.word, listOf(answer.key))
+            Answer.UP -> book.withTop(answer.word, answer.key)
+        }
         PhotoWordStore.write(context, book)
     }
     val rows = remember(outcome, state.newFrom, searchQuery) { resultItems(outcome, searchQuery, state.newFrom) }
@@ -923,8 +927,9 @@ fun SearchScreen(
                                 onGone = onPhotoGone,
                                 sorting = sorting,
                                 pending = pendingAnswers[SearchResults.keyOf(item.match)],
-                                onRemove = { answerPhoto(item.match.entry, lower = false) },
-                                onLower = { answerPhoto(item.match.entry, lower = true) },
+                                onRemove = { answerPhoto(item.match.entry, Answer.REMOVE) },
+                                onLower = { answerPhoto(item.match.entry, Answer.LOWER) },
+                                onUp = { answerPhoto(item.match.entry, Answer.UP) },
                                 onUndo = { pendingAnswers.remove(SearchResults.keyOf(item.match)) },
                                 onExpire = { pendingAnswers[SearchResults.keyOf(item.match)]?.let(::keepAnswer) },
                             )
@@ -1166,6 +1171,7 @@ private fun ResultTile(
     pending: PendingAnswer? = null,
     onRemove: () -> Unit = {},
     onLower: () -> Unit = {},
+    onUp: () -> Unit = {},
     onUndo: () -> Unit = {},
     onExpire: () -> Unit = {},
     /** The photo does not belong to the search: « Pas pour … » opens the game of words and swipes. */
@@ -1235,7 +1241,7 @@ private fun ResultTile(
         )
         // Where the photo comes from: a camera, or a screen for the screenshots.
         if (!sorting && pending == null) FolderBadge(Origin.of(entry), Modifier.align(Alignment.BottomStart).padding(8.dp))
-        if (sorting && pending == null) SortButtons(onRemove = onRemove, onLower = onLower)
+        if (sorting && pending == null) SortButtons(onRemove = onRemove, onLower = onLower, onUp = onUp)
         pending?.let { answer -> UndoOverlay(answer, onUndo = onUndo, onExpire = onExpire) }
         if (infoShown) {
             ResultInfo(
