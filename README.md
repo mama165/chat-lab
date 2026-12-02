@@ -6,13 +6,14 @@ Fetchy finds your photos and files by what's inside them, on your Android phone 
 > 🎯 Type or say what you're looking for, and Fetchy fetches it: *"people"*, *"the beach"*, *"a dog in the park"*.
 
 <p align="center">
-  <img src="docs/screenshots/search-results.png" width="23%" alt="Results grid 🖼️">
-  <img src="docs/screenshots/folder-filter.png" width="23%" alt="Choosing folders 📁">
-  <img src="docs/screenshots/trier.gif" width="23%" alt="Sorting results 🪄">
-  <img src="docs/screenshots/swipe.gif" width="23%" alt="The swipe game 👆">
+  <img src="docs/screenshots/first-launch.png" width="19%" alt="First launch: analysing the photos 🔄">
+  <img src="docs/screenshots/folder-filter.png" width="19%" alt="Choosing folders 📁">
+  <img src="docs/screenshots/search-results.png" width="19%" alt="Results grid 🖼️">
+  <img src="docs/screenshots/trier.gif" width="19%" alt="Sorting results 🪄">
+  <img src="docs/screenshots/swipe.gif" width="19%" alt="The swipe game 👆">
 </p>
 
-> 🧪 The pictures are mock-ups of the mobile app, filled with sample photos (people, pets, places, music). 🙈
+> 🧪 The pictures show the mobile app, with sample photos (people, pets, places, music). 🙈
 
 ## ✨ What Fetchy does
 
