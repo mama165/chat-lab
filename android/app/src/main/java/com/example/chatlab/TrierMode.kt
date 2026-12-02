@@ -113,7 +113,7 @@ fun BoxScope.SortButtons(onRemove: () -> Unit, onLower: () -> Unit, onUp: () -> 
     ) { Text("✕", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.Danger) }
     Box(
         modifier = Modifier
-            .align(Alignment.BottomEnd)
+            .align(Alignment.BottomStart)
             .padding(6.dp)
             .size(26.dp)
             .clip(CircleShape)
