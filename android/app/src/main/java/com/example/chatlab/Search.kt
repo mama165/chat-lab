@@ -1220,7 +1220,7 @@ private fun ResultTile(
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         when (withTimeoutOrNull(HOLD_MS) { trackPress(down, touchSlop) }) {
                             // While the information is shown, a tap is for it, not for the photo.
-                            PressOutcome.TAP -> if (!infoShown && !sorting) onTap()
+                            PressOutcome.TAP -> if (!infoShown && !sorting && pending == null) onTap()
                             PressOutcome.MOVED -> Unit
                             null -> {
                                 infoShown = true
@@ -1231,18 +1231,27 @@ private fun ResultTile(
                 }
             },
     ) {
-        GridThumb(
-            location = entry.source.ifBlank { entry.path },
-            onGone = { onGone(entry) },
+        // The square of the photo: the overlays of « Trier » are drawn inside it, so they follow its edges.
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(16.dp)),
-        )
-        // Where the photo comes from: a camera, or a screen for the screenshots.
-        if (!sorting && pending == null) FolderBadge(Origin.of(entry), Modifier.align(Alignment.BottomStart).padding(8.dp))
-        if (sorting && pending == null) SortButtons(onRemove = onRemove, onLower = onLower, onUp = onUp)
-        pending?.let { answer -> UndoOverlay(answer, onUndo = onUndo, onExpire = onExpire) }
+                .clip(RoundedCornerShape(16.dp))
+                // In sorting mode a tap on the photo does nothing: only the arrows and the cross answer.
+                .pointerInput(sorting, pending != null) {
+                    if (sorting || pending != null) detectTapGestures { }
+                },
+        ) {
+            GridThumb(
+                location = entry.source.ifBlank { entry.path },
+                onGone = { onGone(entry) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Where the photo comes from: a camera, or a screen for the screenshots.
+            if (!sorting && pending == null) FolderBadge(Origin.of(entry), Modifier.align(Alignment.BottomStart).padding(8.dp))
+            if (sorting && pending == null) SortButtons(onRemove = onRemove, onLower = onLower, onUp = onUp)
+            pending?.let { answer -> UndoOverlay(answer, onUndo = onUndo, onExpire = onExpire) }
+        }
         if (infoShown) {
             ResultInfo(
                 entry = entry,
