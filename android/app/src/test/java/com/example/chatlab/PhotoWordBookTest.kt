@@ -111,6 +111,53 @@ class PhotoWordBookTest {
         assertEquals(listOf(b.source, c.source), book.topKeys("gaufre"))
     }
 
+    @Test fun aLessClosePhotoPutFirstJoinsTheTopOfTheResults() {
+        val a = entry("a", "gaufre", takenMs = 3)
+        val far = entry("far", "", takenMs = 1)
+        val ranked = listOf(Match(a, 0.9f), Match(far, 0.04f))
+        val plain = SearchResults.compute(listOf(a, far), "gaufre", ranked, Filters(), 30, TIME)
+        assertFalse(plain.close.any { SearchResults.keyOf(it) == far.source })
+        val book = PhotoWordBook().withTop("gaufre", far.source)
+        val moved = SearchResults.compute(listOf(a, far), "gaufre", ranked, Filters(), 30, TIME, book)
+        assertEquals(listOf(far.source, a.source), moved.close.map { SearchResults.keyOf(it) })
+        assertTrue(moved.extra.none { SearchResults.keyOf(it) == far.source })
+    }
+
+    @Test fun aLoweredPhotoGivenTheWordsStillGoesLast() {
+        val a = entry("a", "gaufre", takenMs = 3)
+        val b = entry("b", "gaufre", takenMs = 2)
+        val c = entry("c", "gaufre", takenMs = 1)
+        val ranked = listOf(Match(a, 0.5f), Match(b, 0.5f), Match(c, 0.5f))
+        val book = PhotoWordBook().withKept("gaufre", listOf(a.source)).withLowered("gaufre", listOf(a.source))
+        val outcome = SearchResults.compute(listOf(a, b, c), "gaufre", ranked, Filters(), 0, TIME, book)
+        assertEquals(a.source, SearchResults.keyOf(outcome.close.last()))
+    }
+
+    @Test fun aPhotoMovedDownGoesOneNotchPerPressThenIntoTheLessClose() {
+        val a = entry("a", "gaufre", takenMs = 4)
+        val b = entry("b", "gaufre", takenMs = 3)
+        val c = entry("c", "gaufre", takenMs = 2)
+        val far = entry("far", "", takenMs = 1)
+        val all = listOf(a, b, c, far)
+        val ranked = listOf(Match(a, 0.5f), Match(b, 0.5f), Match(c, 0.5f), Match(far, 0.04f))
+        fun run(book: PhotoWordBook) = SearchResults.compute(all, "gaufre", ranked, Filters(), 5, TIME, book)
+        fun ids(l: List<Match>) = l.map { SearchResults.keyOf(it) }
+        val one = run(PhotoWordBook().withDown("gaufre", a.source))
+        assertEquals(listOf(b.source, a.source, c.source), ids(one.close))
+        val two = run(PhotoWordBook().withDown("gaufre", a.source).withDown("gaufre", a.source))
+        assertEquals(listOf(b.source, c.source, a.source), ids(two.close))
+        val three = run(PhotoWordBook().withDown("gaufre", a.source).withDown("gaufre", a.source).withDown("gaufre", a.source))
+        assertEquals(listOf(b.source, c.source), ids(three.close))
+        assertEquals(listOf(a.source, far.source), ids(three.extra))
+        val undone = run(PhotoWordBook().withDown("gaufre", a.source).withoutDown("gaufre", a.source))
+        assertEquals(listOf(a.source, b.source, c.source), ids(undone.close))
+    }
+
+    @Test fun theDownNotchesSurviveTheRoundTrip() {
+        val book = PhotoWordBook().withDown("gaufre", "a").withDown("gaufre", "a")
+        assertEquals(mapOf("a" to 2), PhotoWordBook.decode(book.encode()).downSteps("gaufre"))
+    }
+
     @Test fun undoingAnAnswerTakesItBack() {
         val book = PhotoWordBook().withLowered("gaufre", listOf("a")).withTop("gaufre", "b")
         val undone = book.withoutLowered("gaufre", "a").withoutTop("gaufre", "b")

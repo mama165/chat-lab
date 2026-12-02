@@ -19,7 +19,28 @@ data class PhotoWordBook(
     val kept: Map<String, Set<String>> = emptyMap(),
     /** The photos put first by hand for a search (« Plus pertinent »): the last one put first comes first. */
     val top: Map<String, List<String>> = emptyMap(),
+    /** The notches a photo was moved down by hand for a search (« Moins pertinent » of the Trier mode): one notch per press. */
+    val down: Map<String, Map<String, Int>> = emptyMap(),
 ) {
+    fun downSteps(query: String): Map<String, Int> = down[queryKey(query)].orEmpty()
+
+    /** Moves a photo one notch down for this search. */
+    fun withDown(query: String, key: String): PhotoWordBook {
+        val k = queryKey(query)
+        if (k.isEmpty()) return this
+        val steps = down[k].orEmpty()
+        return copy(down = down + (k to (steps + (key to (steps[key] ?: 0) + 1))))
+    }
+
+    /** Takes back one notch down. */
+    fun withoutDown(query: String, key: String): PhotoWordBook {
+        val k = queryKey(query)
+        val steps = down[k].orEmpty()
+        val left = (steps[key] ?: 0) - 1
+        val rest = if (left > 0) steps + (key to left) else steps - key
+        return copy(down = if (rest.isEmpty()) down - k else down + (k to rest))
+    }
+
     /** Takes back a photo put first by hand, the way it was before. */
     fun withoutTop(query: String, key: String): PhotoWordBook {
         val k = queryKey(query)
@@ -34,7 +55,7 @@ data class PhotoWordBook(
         return copy(lowered = if (left.isEmpty()) lowered - k else lowered + (k to left))
     }
 
-    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty() && lowered.isEmpty() && kept.isEmpty() && top.isEmpty()
+    val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty() && lowered.isEmpty() && kept.isEmpty() && top.isEmpty() && down.isEmpty()
 
     fun topKeys(query: String): List<String> = top[queryKey(query)].orEmpty()
 
@@ -121,7 +142,9 @@ data class PhotoWordBook(
         kept.forEach { (query, keys) -> kp.put(query, JSONArray(keys.toList())) }
         val tp = JSONObject()
         top.forEach { (query, keys) -> tp.put(query, JSONArray(keys)) }
-        return JSONObject().put("words", w).put("notFor", n).put("lowered", l).put("kept", kp).put("top", tp).toString()
+        val dn = JSONObject()
+        down.forEach { (query, steps) -> dn.put(query, JSONObject().also { o -> steps.forEach { (key, n) -> o.put(key, n) } }) }
+        return JSONObject().put("words", w).put("notFor", n).put("lowered", l).put("kept", kp).put("top", tp).put("down", dn).toString()
     }
 
     companion object {
@@ -139,6 +162,9 @@ data class PhotoWordBook(
                     } ?: emptyMap(),
                     top = root.optJSONObject("top")?.let { t ->
                         t.keys().asSequence().associateWith { key -> t.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } } }
+                    } ?: emptyMap(),
+                    down = root.optJSONObject("down")?.let { d ->
+                        d.keys().asSequence().associateWith { key -> d.getJSONObject(key).let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } }
                     } ?: emptyMap(),
                     kept = root.optJSONObject("kept")?.let { k ->
                         k.keys().asSequence().associateWith { key -> k.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) }.toSet() } }

@@ -96,7 +96,7 @@ fun BoxScope.SortButtons(onRemove: () -> Unit, onLower: () -> Unit, onUp: () -> 
             .clip(CircleShape)
             .background(Color.White)
             .border(1.5.dp, Palette.Accent, CircleShape)
-            .clickable { android.widget.Toast.makeText(ctx, "↑ reçu", android.widget.Toast.LENGTH_SHORT).show(); onUp() }
+            .clickable { onUp() }
             .semantics { contentDescription = "Plus pertinent" },
         contentAlignment = Alignment.Center,
     ) { Text("↑", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.Accent) }
@@ -120,7 +120,7 @@ fun BoxScope.SortButtons(onRemove: () -> Unit, onLower: () -> Unit, onUp: () -> 
             .clip(CircleShape)
             .background(Color.White)
             .border(1.5.dp, Palette.Accent, CircleShape)
-            .clickable { android.widget.Toast.makeText(ctx, "↓ reçu", android.widget.Toast.LENGTH_SHORT).show(); onLower() }
+            .clickable { onLower() }
             .semantics { contentDescription = "Moins pertinent" },
         contentAlignment = Alignment.Center,
     ) { Text("↓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.Accent) }
