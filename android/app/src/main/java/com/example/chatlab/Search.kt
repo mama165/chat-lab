@@ -318,6 +318,14 @@ fun SearchScreen(
         lifecycle?.addObserver(observer)
         onDispose { lifecycle?.removeObserver(observer) }
     }
+    // The listening is stopped from the outside: by the search that a phrase has just started, or by the ✕ of the field.
+    // With the ✕, the phrase still in flight is dropped, so that the cleared box stays empty.
+    var dropPhrases by remember { mutableStateOf(false) }
+    fun stopListening(reason: String) {
+        if (!listening) return
+        stopReason = reason
+        dictation.stop()
+    }
     fun startDictation() {
         scope.launch {
             preparing = true
@@ -330,6 +338,7 @@ fun SearchScreen(
                 return@launch
             }
             listening = true
+            dropPhrases = false
             heard = ""
             heardAnything = false
             dictated = state.query
@@ -344,15 +353,19 @@ fun SearchScreen(
                     voice?.partial()
                 },
                 onSegment = { phrase ->
-                    // The words the person has already corrected by hand, often enough, are written the way they chose.
-                    val fixed = corrections.apply(DictationText.normalize(phrase))
-                    voice?.phrase(fixed.text, fixed.used)
-                    fixed.used.lastOrNull()?.let { correctionNote = it }
-                    heard = ""
-                    heardAnything = true
-                    val next = DictationText.append(state.query, fixed.text)
-                    dictated = next
-                    state.query = next
+                    if (!dropPhrases) {
+                        // The words the person has already corrected by hand, often enough, are written the way they chose.
+                        val fixed = corrections.apply(DictationText.normalize(phrase))
+                        voice?.phrase(fixed.text, fixed.used)
+                        fixed.used.lastOrNull()?.let { correctionNote = it }
+                        heard = ""
+                        heardAnything = true
+                        val next = DictationText.append(state.query, fixed.text)
+                        dictated = next
+                        state.query = next
+                        // The phrase has started a search: the listening ends here. To speak again, the microphone is tapped.
+                        stopListening("search")
+                    }
                 },
                 onEnd = {
                     listening = false
@@ -692,6 +705,10 @@ fun SearchScreen(
         SearchField(
             value = query,
             onChange = { state.query = it },
+            onClear = {
+                dropPhrases = true
+                stopListening("clear")
+            },
             lit = TypedFolders.parse(query).let { found ->
                 if (TypedFolders.resolve(found.folder, origins) != null) found.range else null
             },
@@ -1014,6 +1031,8 @@ private fun SearchField(
     lit: IntRange? = null,
     onMic: () -> Unit,
     onStop: () -> Unit,
+    /** The ✕ of the field: it clears the box, and the listening (if any) is stopped with it. */
+    onClear: () -> Unit = {},
 ) {
     // A rounded white field with a navy outline and a soft shadow, the microphone inside it, and a helper line under it.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1079,7 +1098,10 @@ private fun SearchField(
                     color = Palette.Muted,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable { onChange("") }
+                        .clickable {
+                            onChange("")
+                            onClear()
+                        }
                         .semantics { contentDescription = "Effacer la recherche" }
                         .padding(4.dp),
                 )
