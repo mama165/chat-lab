@@ -609,18 +609,36 @@ fun SearchScreen(
         }
     }
     val pendingAnswers = remember { mutableStateMapOf<String, PendingAnswer>() }
-    fun answerPhoto(entry: LibraryEntry, answer: Answer) {
-        val key = entry.source.ifBlank { entry.path }
-        pendingAnswers[key] = PendingAnswer(key, answer, searchTyped.rest.trim())
-    }
-    fun keepAnswer(answer: PendingAnswer) {
-        pendingAnswers.remove(answer.key)
+    // « Hors sujet » waits for the time to undo, then it is kept. « Moins » and « Plus pertinent » take effect at once,
+    // so that the photo moves while « Annuler » is shown; undoing them takes them back.
+    fun applyAnswer(answer: PendingAnswer) {
         book = when (answer.answer) {
             Answer.REMOVE -> book.withNotFor(answer.word, listOf(answer.key))
             Answer.LOWER -> book.withLowered(answer.word, listOf(answer.key))
             Answer.UP -> book.withTop(answer.word, answer.key)
         }
         PhotoWordStore.write(context, book)
+    }
+    fun undoAnswer(answer: PendingAnswer) {
+        pendingAnswers.remove(answer.key)
+        if (answer.answer == Answer.REMOVE) return
+        book = when (answer.answer) {
+            Answer.LOWER -> book.withoutLowered(answer.word, answer.key)
+            Answer.UP -> book.withoutTop(answer.word, answer.key)
+            Answer.REMOVE -> book
+        }
+        PhotoWordStore.write(context, book)
+    }
+    fun answerPhoto(entry: LibraryEntry, answer: Answer) {
+        val key = entry.source.ifBlank { entry.path }
+        val pending = PendingAnswer(key, answer, searchTyped.rest.trim())
+        pendingAnswers[key] = pending
+        if (answer != Answer.REMOVE) applyAnswer(pending)
+    }
+    // The time to undo has run out: « Hors sujet » is kept now; the others were already kept.
+    fun expireAnswer(key: String) {
+        val answer = pendingAnswers.remove(key) ?: return
+        if (answer.answer == Answer.REMOVE) applyAnswer(answer)
     }
     val rows = remember(outcome, state.newFrom, searchQuery) { resultItems(outcome, searchQuery, state.newFrom) }
     val latestOutcome by rememberUpdatedState(outcome)
@@ -930,8 +948,8 @@ fun SearchScreen(
                                 onRemove = { answerPhoto(item.match.entry, Answer.REMOVE) },
                                 onLower = { answerPhoto(item.match.entry, Answer.LOWER) },
                                 onUp = { answerPhoto(item.match.entry, Answer.UP) },
-                                onUndo = { pendingAnswers.remove(SearchResults.keyOf(item.match)) },
-                                onExpire = { pendingAnswers[SearchResults.keyOf(item.match)]?.let(::keepAnswer) },
+                                onUndo = { pendingAnswers[SearchResults.keyOf(item.match)]?.let(::undoAnswer) },
+                                onExpire = { expireAnswer(SearchResults.keyOf(item.match)) },
                             )
                         }
                         is ResultItem.Controls -> Row(

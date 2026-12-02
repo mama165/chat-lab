@@ -20,6 +20,20 @@ data class PhotoWordBook(
     /** The photos put first by hand for a search (« Plus pertinent »): the last one put first comes first. */
     val top: Map<String, List<String>> = emptyMap(),
 ) {
+    /** Takes back a photo put first by hand, the way it was before. */
+    fun withoutTop(query: String, key: String): PhotoWordBook {
+        val k = queryKey(query)
+        val left = top[k].orEmpty().filter { it != key }
+        return copy(top = if (left.isEmpty()) top - k else top + (k to left))
+    }
+
+    /** Takes back a photo put last, the way it was before. */
+    fun withoutLowered(query: String, key: String): PhotoWordBook {
+        val k = queryKey(query)
+        val left = lowered[k].orEmpty() - key
+        return copy(lowered = if (left.isEmpty()) lowered - k else lowered + (k to left))
+    }
+
     val isEmpty: Boolean get() = words.isEmpty() && notFor.isEmpty() && lowered.isEmpty() && kept.isEmpty() && top.isEmpty()
 
     fun topKeys(query: String): List<String> = top[queryKey(query)].orEmpty()

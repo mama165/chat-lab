@@ -110,4 +110,12 @@ class PhotoWordBookTest {
         assertEquals(listOf(b.source, c.source, a.source), outcome.close.map { SearchResults.keyOf(it) })
         assertEquals(listOf(b.source, c.source), book.topKeys("gaufre"))
     }
+
+    @Test fun undoingAnAnswerTakesItBack() {
+        val book = PhotoWordBook().withLowered("gaufre", listOf("a")).withTop("gaufre", "b")
+        val undone = book.withoutLowered("gaufre", "a").withoutTop("gaufre", "b")
+        assertTrue(undone.loweredKeys("gaufre").isEmpty())
+        assertTrue(undone.topKeys("gaufre").isEmpty())
+        assertTrue(undone.isEmpty)
+    }
 }
