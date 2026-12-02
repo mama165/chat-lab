@@ -609,30 +609,21 @@ fun SearchScreen(
         }
     }
     val pendingAnswers = remember { mutableStateMapOf<String, PendingAnswer>() }
-    // Diagnostic: after each new list, the position of the photo answered.
-    var diagKey by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(outcome) {
-        val key = diagKey ?: return@LaunchedEffect
-        diagKey = null
-        val index = outcome.close.indexOfFirst { SearchResults.keyOf(it) == key }
-        Toast.makeText(context, "pos: ${index + 1} / ${outcome.close.size}", Toast.LENGTH_LONG).show()
-    }
     // « Hors sujet » waits for the time to undo, then it is kept. « Moins » and « Plus pertinent » take effect at once,
     // so that the photo moves while « Annuler » is shown; undoing them takes them back.
     fun applyAnswer(answer: PendingAnswer) {
         book = when (answer.answer) {
             Answer.REMOVE -> book.withNotFor(answer.word, listOf(answer.key))
-            Answer.LOWER -> book.withLowered(answer.word, listOf(answer.key))
+            Answer.LOWER -> book.withDown(answer.word, answer.key)
             Answer.UP -> book.withTop(answer.word, answer.key)
         }
         PhotoWordStore.write(context, book)
-        Toast.makeText(context, "dx: haut=${book.topKeys(answer.word).size} bas=${book.loweredKeys(answer.word).size} mot=«${answer.word}»", Toast.LENGTH_LONG).show()
     }
     fun undoAnswer(answer: PendingAnswer) {
         pendingAnswers.remove(answer.key)
         if (answer.answer == Answer.REMOVE) return
         book = when (answer.answer) {
-            Answer.LOWER -> book.withoutLowered(answer.word, answer.key)
+            Answer.LOWER -> book.withoutDown(answer.word, answer.key)
             Answer.UP -> book.withoutTop(answer.word, answer.key)
             Answer.REMOVE -> book
         }
@@ -640,7 +631,6 @@ fun SearchScreen(
     }
     fun answerPhoto(entry: LibraryEntry, answer: Answer) {
         val key = entry.source.ifBlank { entry.path }
-        diagKey = key
         val pending = PendingAnswer(key, answer, searchTyped.rest.trim())
         pendingAnswers[key] = pending
         if (answer != Answer.REMOVE) applyAnswer(pending)

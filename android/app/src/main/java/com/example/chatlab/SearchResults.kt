@@ -119,19 +119,43 @@ object SearchResults {
         // The photos put first by hand come before everything, in the order they were put.
         val byHand = book.topKeys(query)
         val rest = named + byScore
-        val close = byHand.mapNotNull { key -> rest.firstOrNull { keyOf(it) == key } } + rest.filter { keyOf(it) !in byHand }
+        // A photo put first is found among all the candidates, even among the less close ones.
+        val restKeys = rest.map { keyOf(it) }.toSet()
+        val pool = rest + candidates.filter { keyOf(it) !in restKeys }
+        val (restLowered, restNormal) = rest.filter { keyOf(it) !in byHand }.partition { keyOf(it) in lowered }
+        // A lowered photo goes to the end of the close ones, whatever put it before (a file name, a word given, « OK »).
+        val close = byHand.mapNotNull { key -> pool.firstOrNull { keyOf(it) == key } } + restNormal + restLowered
         val closeKeys = close.map { keyOf(it) }.toSet()
         val belowAll = candidates.filter { keyOf(it) !in closeKeys && (it.score ?: 0f) >= MoreResults.FLOOR }
         // The same for the less close photos, against the close ones too: a copy of a photo already shown is not offered.
         val below = if (belowAll.size <= PhotoDuplicates.MAX_COMPARED) PhotoDuplicates.collapse(belowAll, alreadyShown = byScore).kept else belowAll
-        val offered = below.take(MoreResults.MAX_EXTRA)
+        // The photos put lower by hand come last among the less close ones too.
+        val offered = below.sortedBy { keyOf(it) in lowered }.take(MoreResults.MAX_EXTRA)
         if (collapsed.hidden > 0 || below.size < belowAll.size) probe("copies.${collapsed.hidden + belowAll.size - below.size}")
         probe("threshold.end")
         val shown = shownExtra.coerceIn(0, offered.size)
+        // The photos moved down by hand, notch by notch, are placed in the whole list: the close ones, then the less close ones.
+        val down = book.downSteps(query)
+        val shownList = offered.take(shown).sortedWith(compareBy<Match> { keyOf(it) in lowered }.thenByDescending { it.entry.takenMs })
+        val pulled = offered.drop(shown).filter { keyOf(it) in down }
+        val all = (close + shownList + pulled).toMutableList()
+        var boundary = close.size
+        for ((key, steps) in down) {
+            val from = all.indexOfFirst { keyOf(it) == key }
+            if (from < 0) continue
+            val moved = all.removeAt(from)
+            val wasClose = from < boundary
+            if (wasClose) boundary--
+            // Going past the last close photo costs one notch: it comes first among the less close ones.
+            val crosses = wasClose && from + steps > boundary
+            val target = minOf(if (crosses) from + steps - 1 else from + steps, all.size)
+            all.add(target, moved)
+            if (wasClose && !crosses) boundary++
+        }
         return SearchOutcome(
-            close = close,
-            extra = offered.take(shown).sortedByDescending { it.entry.takenMs },
-            remaining = offered.size - shown,
+            close = all.take(boundary),
+            extra = all.drop(boundary),
+            remaining = offered.size - shown - pulled.size,
             limitReached = below.size > MoreResults.MAX_EXTRA && shown >= offered.size,
         )
     }
