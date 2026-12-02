@@ -45,7 +45,9 @@ import com.example.chatlab.ui.Palette
 const val UNDO_MS = 3000
 
 /** An answer given on a photo in « Trier », kept for [UNDO_MS] while it can still be undone. */
-data class PendingAnswer(val key: String, val lower: Boolean, val word: String)
+enum class Answer { REMOVE, LOWER, UP }
+
+data class PendingAnswer(val key: String, val answer: Answer, val word: String)
 
 /** The count of results, then on the same line as the size controls, « Trier » at the left. */
 @Composable
@@ -84,7 +86,19 @@ fun ResultsBar(count: Int, sorting: Boolean, onToggle: () -> Unit, hintVisible: 
 
 /** The two answers on a photo of « Trier »: ✕ takes it out of this search, ↓ puts it last. */
 @Composable
-fun BoxScope.SortButtons(onRemove: () -> Unit, onLower: () -> Unit) {
+fun BoxScope.SortButtons(onRemove: () -> Unit, onLower: () -> Unit, onUp: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(6.dp)
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .border(1.5.dp, Palette.Accent, CircleShape)
+            .clickable(onClick = onUp)
+            .semantics { contentDescription = "Plus pertinent" },
+        contentAlignment = Alignment.Center,
+    ) { Text("↑", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.Accent) }
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
@@ -154,7 +168,11 @@ fun BoxScope.UndoOverlay(answer: PendingAnswer, onUndo: () -> Unit, onExpire: ()
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (answer.lower) "Moins pertinent" else "Hors sujet",
+            when (answer.answer) {
+                Answer.REMOVE -> "Hors sujet"
+                Answer.LOWER -> "Moins pertinent"
+                Answer.UP -> "Plus pertinent"
+            },
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.White,

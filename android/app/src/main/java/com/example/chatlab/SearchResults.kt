@@ -116,7 +116,10 @@ object SearchResults {
         if (named.isNotEmpty() && isFileName(query)) {
             return SearchOutcome(named, emptyList(), 0, false)
         }
-        val close = named + byScore
+        // The photos put first by hand come before everything, in the order they were put.
+        val byHand = book.topKeys(query)
+        val rest = named + byScore
+        val close = byHand.mapNotNull { key -> rest.firstOrNull { keyOf(it) == key } } + rest.filter { keyOf(it) !in byHand }
         val closeKeys = close.map { keyOf(it) }.toSet()
         val belowAll = candidates.filter { keyOf(it) !in closeKeys && (it.score ?: 0f) >= MoreResults.FLOOR }
         // The same for the less close photos, against the close ones too: a copy of a photo already shown is not offered.
