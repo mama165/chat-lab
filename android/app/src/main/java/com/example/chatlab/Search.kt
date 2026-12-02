@@ -609,6 +609,14 @@ fun SearchScreen(
         }
     }
     val pendingAnswers = remember { mutableStateMapOf<String, PendingAnswer>() }
+    // Diagnostic: after each new list, the position of the photo answered.
+    var diagKey by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(outcome) {
+        val key = diagKey ?: return@LaunchedEffect
+        diagKey = null
+        val index = outcome.close.indexOfFirst { SearchResults.keyOf(it) == key }
+        Toast.makeText(context, "pos: ${index + 1} / ${outcome.close.size}", Toast.LENGTH_LONG).show()
+    }
     // « Hors sujet » waits for the time to undo, then it is kept. « Moins » and « Plus pertinent » take effect at once,
     // so that the photo moves while « Annuler » is shown; undoing them takes them back.
     fun applyAnswer(answer: PendingAnswer) {
@@ -632,6 +640,7 @@ fun SearchScreen(
     }
     fun answerPhoto(entry: LibraryEntry, answer: Answer) {
         val key = entry.source.ifBlank { entry.path }
+        diagKey = key
         val pending = PendingAnswer(key, answer, searchTyped.rest.trim())
         pendingAnswers[key] = pending
         if (answer != Answer.REMOVE) applyAnswer(pending)
