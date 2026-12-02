@@ -618,6 +618,7 @@ fun SearchScreen(
             Answer.UP -> book.withTop(answer.word, answer.key)
         }
         PhotoWordStore.write(context, book)
+        Toast.makeText(context, "dx: haut=${book.topKeys(answer.word).size} bas=${book.loweredKeys(answer.word).size} mot=«${answer.word}»", Toast.LENGTH_LONG).show()
     }
     fun undoAnswer(answer: PendingAnswer) {
         pendingAnswers.remove(answer.key)
