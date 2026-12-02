@@ -1232,7 +1232,7 @@ private fun ResultTile(
         modifier = modifier
             .glow(glow.value)
             .semantics { contentDescription = entry.name }
-            .pointerInput(entry.id, touchSlop) {
+            .pointerInput(entry.id, touchSlop, sorting, pending == null) {
                 awaitPointerEventScope {
                     while (true) {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
