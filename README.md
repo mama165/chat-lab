@@ -1,169 +1,81 @@
-# Chat-Lab
+# 🐶🔎 Fetchy
 
-Chat-Lab scans a folder and its subfolders, extracts the content of the files it finds, and indexes everything so that it can be searched later.
+**Lost a photo? Just describe it.** 📸✨
+Fetchy finds your photos and files by what's inside them, on your Android phone or your computer. Everything stays on your device. 🔒
 
-It is written in Go. The heavy extraction work (reading PDFs, transcribing audio, describing images) is delegated to small Python programs, the *specialists*, which run next to the main program.
+> 🎯 Type or say what you're looking for, and Fetchy fetches it: *"people"*, *"the beach"*, *"a dog in the park"*.
 
-> The name comes from the project's first life as a chat server. That version, with its rooms, moderation and authentication, is kept on the `archive/chat` branch.
+<p align="center">
+  <img src="docs/screenshots/search-results.png" width="23%" alt="Results grid 🖼️">
+  <img src="docs/screenshots/folder-filter.png" width="23%" alt="Choosing folders 📁">
+  <img src="docs/screenshots/trier.gif" width="23%" alt="Sorting results 🪄">
+  <img src="docs/screenshots/swipe.gif" width="23%" alt="The swipe game 👆">
+</p>
 
-## What it does
+> 🧪 The pictures are mock-ups of the mobile app, filled with sample photos (people, pets, places, music). 🙈
 
-1. **Scan.** A pool of workers walks the folder tree. Symbolic links are skipped, and the type of each file is detected from its first bytes, not from its extension.
-2. **Store.** The metadata of every supported file (path, size, type) is stored and indexed straight away, so a file can be found by its name before its analysis is finished.
-3. **Analyze.** Each file is sent to the specialist that handles its type.
-4. **Enrich.** What the specialist returns (title, author, text of the pages, transcription) is merged into the stored record, which makes the file searchable by its content.
+## ✨ What Fetchy does
 
-Supported types today: PDF, audio (MP3, WAV, AIFF) and images (PNG, JPEG, GIF). What each specialist extracts:
+- 🗣️ **Search by meaning.** Describe a photo, or dictate it. No file name needed.
+- 🎮 **Teach it.** A quick swipe game, and a sort mode on the grid, shape the next results.
+- 🧹 **Clean up.** Mark a photo as *off topic*, *less relevant*, or *more relevant* for a word. A ↶ *Undo* is always there.
+- 📁 **Choose where to look.** Filter by folder, date, place or type.
+- 🔐 **Private by design.** No account, no cloud, no upload.
 
-| Type | Extracted | Stored as searchable content |
-| :--- | :--- | :--- |
-| PDF | title, author, text of the pages | the text |
-| Audio | transcription, language, duration | the transcription |
-| Image | width, height, format, color mode | a description such as `png image 800x600 RGB` |
+## 🧩 Two apps, one design
 
-## Architecture
+Fetchy has two sides, built from the same design system: same screens, same words, same gestures.
 
-A single Go program runs the whole pipeline. Each stage is a pool of supervised workers, and the stages are linked by bounded channels:
+| | Status | Stack | Role |
+| :--- | :--- | :--- | :--- |
+| 📱 **Mobile** (`android/`) | 🟢 in use | Kotlin, Jetpack Compose | Search the photos on your phone, offline |
+| 💻 **Desktop** (Go, `cmd/`, `domain/`, …) | 🚧 in progress | Go, Python specialists | Scan folders, read their content, index it |
+
+The code is different (Kotlin on one side, Go on the other), but the behavior is the same. A search, a correction or a *Hors sujet*? It works the same way everywhere. 🤝
+
+### 📱 Mobile (Android)
+
+- 🧠 **Local AI.** A SigLIP 2 model turns photos and words into vectors, so photos and text meet in the same space. No network needed.
+- 🎙️ **Voice, offline.** Dictation with Vosk. The mic turns red while it listens. 🔴
+- 🖼️ **Results grid.** The closest photos first, then *Moins proches* (less close) on demand.
+- 🪄 **Sort mode.** ✕ off topic, ↑ more relevant, ↓ less relevant, with a blue outline that traces the time left to undo. ⏳
+
+### 💻 Desktop (Go)
+
+The desktop side does the same job on your computer's folders:
+
+1. 🚶 **Scan** a folder and its subfolders with supervised workers. File types are read from their first bytes, not their extension.
+2. ⚡ **Store** the basics straight away, so a file can be found by its name before the analysis ends.
+3. 🧑‍🔬 **Analyze** each file with a specialist: PDF text, audio transcription, image description.
+4. 🧾 **Enrich** the record, so the file is searchable by what it contains.
+
+A free sentence can become a search plan without any model: `domain/query` reads the request and turns it into filters. 🧭 For now, it understands French.
+
+The Go code mirrors what the Android app does, on top of Go's strengths with files, folders and concurrency. A desktop interface will follow the same design system. 🎨
+
+## 🏗️ Principles
+
+- 🔒 **Private by default.** No account, no server, no upload.
+- 👀 **Read-only.** Your library is never modified or deleted.
+- 🏃 **Fast first.** A file is findable by its name right away; deeper analysis makes it better later.
+- 🧠 **Your corrections count.** What you mark as right or wrong is remembered and used.
+- 🎨 **One design, two platforms.**
+
+## 🗂️ Repository layout
 
 ```
-scanner -> ingest -> fan-out -> analysis sink (stores the file metadata)
-                                      |
-                                  job queue
-                                      v
-                  analysis workers -> specialists -> storage
+android/        📱 Android app (Kotlin, Compose)
+cmd/ domain/ …  💻 Go program: scanner, analysis, search plans
+services/       🐍 Python specialists (PDF, audio, image)
+proto/          🔌 gRPC contracts
+docs/           📚 Architecture, sequence, performance, query, catalog
 ```
 
-- **Backpressure.** The channels are bounded and the flow never loops back. When the specialists are slow, the queues fill up and the scanner slows down on its own.
-- **Supervision.** Every worker runs under a supervisor. If one panics, it is restarted without stopping the others.
-- **Specialists.** Each specialist is a separate Python process, started by the Go program and reached over gRPC. Its CPU and memory use are monitored.
-- **Telemetry.** Queue levels, worker restarts and specialist health are collected and exposed over HTTP.
+## 🚀 Getting started
 
-More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SEQUENCE.md](docs/SEQUENCE.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- 📱 **Android:** from `android/`, run `./gradlew testDebugUnitTest`, then `./gradlew assembleDebug`. The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
+- 💻 **Desktop:** see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `go run ./cmd/query "…"` tries the plain-language search without an index.
 
-## Asking in plain French
+## 🕰️ History
 
-A free sentence is turned into a search plan by the `domain/query` package, without any model. It can be tried without an index:
-
-```bash
-go run ./cmd/query "Trouve-moi le PDF de ces 6 derniers mois qui contient la notice d'un lave-vaisselle."
-```
-
-```
-Recherche : PDF · depuis le 26 avril 2026 · texte : notice, lave-vaisselle
-```
-
-Without a sentence, the command keeps the thread of a conversation (`pas celle de l'an dernier`, `et en vidéo ?`). See [docs/QUERY.md](docs/QUERY.md).
-
-A plan is run on a catalog of the library, which returns the files, the page and an excerpt. With `-library`, the command searches a list of entries; a test library is provided. See [docs/CATALOG.md](docs/CATALOG.md).
-
-## Technical stack
-
-| Component | Technology | Purpose |
-| :--- | :--- | :--- |
-| Core engine | Go 1.27 | Scan, pipeline, supervision |
-| Storage | BadgerDB | Embedded key-value store for the records |
-| Search | Bluge | Embedded full-text index |
-| Specialists | Python, gRPC / Protobuf | PDF (PyMuPDF), audio (faster-whisper), images (Pillow) |
-| Type detection | mimetype | File type from the first bytes |
-
-## Getting started
-
-Requirements: Go 1.27 or later, and Python 3 for the specialists.
-
-**1. Install the specialists' dependencies** (creates a `venv` folder):
-
-```bash
-./scripts/setup_env.sh
-```
-
-**2. Create the configuration.** The program reads a `.env` file in the folder it is started from:
-
-```bash
-cp internal/local.conf .env
-```
-
-The settings you are most likely to change:
-
-| Setting | Meaning |
-| :--- | :--- |
-| `SCAN_ROOT_DIR` | Folder scanned at startup |
-| `ANALYSIS_WORKER_NB` | Number of files sent to the specialists at the same time |
-| `MAX_FILE_SIZE_MB` | Files larger than this are not analyzed |
-| `ENABLE_SPECIALISTS` | Set to `false` to scan and index names only, without Python |
-| `BADGER_FILEPATH`, `BLUGE_FILEPATH` | Where the database and the index are stored |
-| `MONITORING_HOST`, `MONITORING_PORT` | Address and port of the HTTP server: search API and monitoring pages (`127.0.0.1` and `8092` by default) |
-
-**3. Run it:**
-
-```bash
-go run ./cmd/master
-```
-
-To scan another folder without editing the configuration:
-
-```bash
-go run ./cmd/master -dir /path/to/folder
-```
-
-The program scans the folder, then keeps running while the specialists work through the files. Stop it with Ctrl+C.
-
-## Search
-
-While the program runs, the indexed files can be searched over HTTP:
-
-```bash
-curl "http://localhost:8092/api/search?q=invoice+roof"
-```
-
-| Parameter | Meaning |
-| :--- | :--- |
-| `q` | Text to look for. A file matches when it contains every word, in its name, its path or its extracted content. Required. |
-| `type` | `pdf`, `audio` or `image`, to keep one kind of file. |
-| `page` | Page number, starting at 1. |
-| `size` | Results per page: 20 by default, 100 at most. |
-
-The answer gives the total number of matching files and, for each result of the page, its path, name, type, size, title when a specialist found one, and an excerpt of the content around the first word found. The search covers every scanned drive, best matches first.
-
-The HTTP server only accepts connections from the machine it runs on. To reach it from another device, set `MONITORING_HOST=0.0.0.0`; there is no authentication, so only do this on a network you trust.
-
-## Monitoring
-
-While the program runs:
-
-- `http://localhost:8092/monitoring.html` shows the health of the program and of each specialist.
-- `http://localhost:8092/api/monitoring` returns the same data as JSON.
-- `http://localhost:8092/api/stats` returns the scan progress and throughput as JSON.
-
-## Development
-
-```bash
-go build ./...
-```
-
-```bash
-go test -race ./...
-```
-
-Add `-short` to skip the slow storage test that indexes several thousand documents.
-
-The tests in `e2e/` run the real Python specialists on files from `test_data/`: a PDF, a spoken recording and a picture, alone and then together through the whole pipeline. They need the environment created by `./scripts/setup_env.sh`, and the first audio run downloads the Whisper model (about 140 MB). Without that environment they are skipped. To run only them:
-
-```bash
-go test -v ./e2e/
-```
-
-The CI runs seven independent jobs on every pull request: build, code quality (vet, gofmt, golangci-lint), security (govulncheck), generated code (mocks), tests with the race detector, benchmarks, and the specialists on real files.
-
-After changing an interface that has a mock, regenerate the mocks:
-
-```bash
-go generate ./...
-```
-
-## Known limitations
-
-- **No search page yet.** The search is an HTTP API; there is no screen to type a query in.
-- **No incremental scan.** Every run scans the whole folder again and creates new records, so a file scanned twice into the same database appears twice in the search results.
-- **Files are loaded in memory** before being sent to a specialist, up to `MAX_FILE_SIZE_MB` each.
-- **`.aiff` files are not picked up by the scanner**, although the audio specialist declares the type.
-- **The Whisper model is downloaded automatically** the first time the audio specialist starts. There is no setting yet to use a model already present on disk.
+Fetchy started as a chat server, with rooms, moderation and authentication. That version lives on the `archive/chat` branch. 💬➡️🔎
