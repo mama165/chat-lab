@@ -12,9 +12,9 @@
 package carnet
 
 import (
+	"context"
 	"fetchy/domain/query"
 	"fetchy/infrastructure/catalog"
-	"context"
 	"image"
 	"image/color"
 	"image/png"

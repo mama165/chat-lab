@@ -1,13 +1,13 @@
 package runtime
 
 import (
+	"context"
 	"fetchy/domain"
 	"fetchy/domain/mimetypes"
 	"fetchy/errors"
 	"fetchy/infrastructure/grpc/client"
 	"fetchy/internal"
 	pb "fetchy/proto/specialist"
-	"context"
 	"fmt"
 	"log/slog"
 	"os"

@@ -1,8 +1,8 @@
 package workers
 
 import (
-	"fetchy/domain/event"
 	"context"
+	"fetchy/domain/event"
 	"log/slog"
 	"time"
 )

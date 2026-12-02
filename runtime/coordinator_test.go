@@ -1,10 +1,10 @@
 package runtime
 
 import (
+	"context"
 	"fetchy/domain"
 	"fetchy/domain/mimetypes"
 	"fetchy/infrastructure/grpc/client"
-	"context"
 	"io"
 	"log/slog"
 	"os"

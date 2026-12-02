@@ -15,10 +15,10 @@
 package vision
 
 import (
-	"fetchy/domain/query"
-	"fetchy/infrastructure/catalog"
 	"context"
 	"encoding/json"
+	"fetchy/domain/query"
+	"fetchy/infrastructure/catalog"
 	"fmt"
 	"os"
 	"path/filepath"

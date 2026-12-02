@@ -10,9 +10,9 @@
 package mocks
 
 import (
+	context "context"
 	contract "fetchy/contract"
 	domain "fetchy/domain"
-	context "context"
 	reflect "reflect"
 
 	gomock "go.uber.org/mock/gomock"

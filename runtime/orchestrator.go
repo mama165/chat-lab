@@ -4,6 +4,7 @@
 package runtime
 
 import (
+	"context"
 	"fetchy/contract"
 	"fetchy/domain"
 	"fetchy/domain/analyzer"
@@ -13,7 +14,6 @@ import (
 	"fetchy/observability"
 	"fetchy/runtime/workers"
 	"fetchy/sink"
-	"context"
 	"fmt"
 	"log/slog"
 	"os"

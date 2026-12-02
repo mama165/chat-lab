@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fetchy/domain"
 	"fetchy/domain/analyzer"
 	"fetchy/domain/event"
@@ -13,8 +15,6 @@ import (
 	"fetchy/runtime"
 	"fetchy/runtime/workers"
 	"fetchy/services"
-	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"io"

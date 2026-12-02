@@ -1,8 +1,8 @@
 package storage
 
 import (
-	"fetchy/domain"
 	"context"
+	"fetchy/domain"
 	"flag"
 	"fmt"
 	"log/slog"

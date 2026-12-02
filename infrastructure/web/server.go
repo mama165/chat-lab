@@ -2,9 +2,9 @@
 package web
 
 import (
+	"encoding/json"
 	"fetchy/domain"
 	"fetchy/observability"
-	"encoding/json"
 	"net/http"
 )
 

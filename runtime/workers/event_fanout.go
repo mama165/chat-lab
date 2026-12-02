@@ -1,9 +1,9 @@
 package workers
 
 import (
+	"context"
 	"fetchy/contract"
 	"fetchy/domain/event"
-	"context"
 	"log/slog"
 )
 

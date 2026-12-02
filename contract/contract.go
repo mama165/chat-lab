@@ -2,8 +2,8 @@
 package contract
 
 import (
-	"fetchy/domain"
 	"context"
+	"fetchy/domain"
 	"reflect"
 )
 

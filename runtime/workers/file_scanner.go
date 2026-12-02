@@ -1,10 +1,10 @@
 package workers
 
 import (
+	"context"
 	"fetchy/domain/analyzer"
 	"fetchy/domain/mimetypes"
 	"fetchy/observability"
-	"context"
 	"log/slog"
 	"os"
 	"path/filepath"

@@ -1,8 +1,8 @@
 package catalog
 
 import (
-	"fetchy/domain/query"
 	"context"
+	"fetchy/domain/query"
 	"hash/fnv"
 	"strings"
 )

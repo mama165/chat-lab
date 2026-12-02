@@ -1,12 +1,12 @@
 package sink
 
 import (
+	"context"
 	"fetchy/contract"
 	"fetchy/domain"
 	"fetchy/domain/event"
 	"fetchy/domain/mimetypes"
 	"fetchy/infrastructure/storage"
-	"context"
 	"fmt"
 	"log/slog"
 	"strings"

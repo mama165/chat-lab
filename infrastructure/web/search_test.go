@@ -1,13 +1,13 @@
 package web
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"fetchy/domain"
 	"fetchy/domain/mimetypes"
 	"fetchy/infrastructure/storage"
 	"fetchy/observability"
-	"context"
-	"encoding/json"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"

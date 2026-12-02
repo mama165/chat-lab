@@ -1,10 +1,10 @@
 package workers
 
 import (
+	"context"
 	"fetchy/contract"
 	"fetchy/domain/event"
 	"fetchy/errors"
-	"context"
 	"fmt"
 	"log/slog"
 	"sync"

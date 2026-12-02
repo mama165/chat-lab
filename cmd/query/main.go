@@ -19,10 +19,10 @@ package main
 
 import (
 	"bufio"
-	"fetchy/domain/query"
-	"fetchy/infrastructure/catalog"
 	"context"
 	"encoding/json"
+	"fetchy/domain/query"
+	"fetchy/infrastructure/catalog"
 	"flag"
 	"fmt"
 	"io"

@@ -1,9 +1,9 @@
 package workers
 
 import (
+	"context"
 	"fetchy/domain/event"
 	"fetchy/mocks"
-	"context"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"log/slog"

@@ -1,8 +1,8 @@
 package storage
 
 import (
-	"fetchy/domain/mimetypes"
 	"context"
+	"fetchy/domain/mimetypes"
 	"fmt"
 	"testing"
 	"time"

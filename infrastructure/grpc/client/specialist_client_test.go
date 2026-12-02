@@ -1,11 +1,11 @@
 package client
 
 import (
+	"context"
+	"errors"
 	"fetchy/domain"
 	"fetchy/domain/mimetypes"
 	pb "fetchy/proto/specialist"
-	"context"
-	"errors"
 	"testing"
 	"time"
 

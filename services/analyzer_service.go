@@ -1,11 +1,11 @@
 package services
 
 import (
+	"context"
 	"fetchy/domain/analyzer"
 	"fetchy/domain/event"
 	"fetchy/domain/mimetypes"
 	"fetchy/infrastructure/storage"
-	"context"
 	"log/slog"
 	"sync/atomic"
 	"time"

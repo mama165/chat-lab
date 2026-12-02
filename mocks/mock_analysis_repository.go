@@ -10,8 +10,8 @@
 package mocks
 
 import (
-	storage "fetchy/infrastructure/storage"
 	context "context"
+	storage "fetchy/infrastructure/storage"
 	reflect "reflect"
 
 	uuid "github.com/google/uuid"

@@ -1,9 +1,9 @@
 package catalog
 
 import (
-	"fetchy/domain/query"
 	"cmp"
 	"context"
+	"fetchy/domain/query"
 	"fmt"
 	"math/bits"
 	"slices"
