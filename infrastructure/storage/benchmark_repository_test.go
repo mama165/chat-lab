@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"chat-lab/domain"
+	"fetchy/domain"
 	"context"
 	"flag"
 	"fmt"

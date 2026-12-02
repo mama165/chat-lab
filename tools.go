@@ -10,7 +10,7 @@
 // This makes tooling reproducible, keeps go.mod / go.sum in sync,
 // and prevents "missing go.sum entry" errors when running `go generate`
 // on a fresh checkout or in CI.
-package chat_lab
+package fetchy
 
 import (
 	_ "go.uber.org/mock/mockgen"

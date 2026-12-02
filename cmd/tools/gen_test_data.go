@@ -20,7 +20,7 @@ func main() {
 		panic(fmt.Sprintf("Impossible de créer le dossier : %v", err))
 	}
 
-	fmt.Println("🚀 Chat-Lab : Génération des fichiers de test...")
+	fmt.Println("🚀 Fetchy : Génération des fichiers de test...")
 
 	// 1. Generate a real PDF (for pdf_specialist.py)
 	// Nécessite : go get github.com/jung-kurt/gofpdf
@@ -51,7 +51,7 @@ func genPDF(path string) {
 	translate := pdf.UnicodeTranslatorFromDescriptor("")
 	pdf.AddPage()
 	pdf.SetFont("Arial", "B", 20)
-	pdf.Cell(40, 20, translate("Chat-Lab : Analyse PDF"))
+	pdf.Cell(40, 20, translate("Fetchy : Analyse PDF"))
 	pdf.Ln(20)
 
 	pdf.SetFont("Arial", "", 12)

@@ -1,7 +1,7 @@
 package catalog
 
 import (
-	"chat-lab/domain/query"
+	"fetchy/domain/query"
 	"context"
 	"fmt"
 	"math/rand/v2"

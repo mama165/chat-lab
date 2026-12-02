@@ -10,8 +10,8 @@
 package mocks
 
 import (
-	contract "chat-lab/contract"
-	domain "chat-lab/domain"
+	contract "fetchy/contract"
+	domain "fetchy/domain"
 	context "context"
 	reflect "reflect"
 

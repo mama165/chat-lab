@@ -1,12 +1,12 @@
 package runtime
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/errors"
-	"chat-lab/infrastructure/grpc/client"
-	"chat-lab/internal"
-	pb "chat-lab/proto/specialist"
+	"fetchy/domain"
+	"fetchy/domain/mimetypes"
+	"fetchy/errors"
+	"fetchy/infrastructure/grpc/client"
+	"fetchy/internal"
+	pb "fetchy/proto/specialist"
 	"context"
 	"fmt"
 	"log/slog"

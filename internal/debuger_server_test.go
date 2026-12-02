@@ -14,7 +14,7 @@ import (
 
 // TestDefaultMapper checks if the key-to-row parsing logic works as expected.
 func TestDefaultMapper(t *testing.T) {
-	// GIVEN: A standard Badger key for Chat-Lab
+	// GIVEN: A standard Badger key for Fetchy
 	ts := time.Now().UnixNano()
 	key := fmt.Sprintf("analysis:room-42:%d:uuid-12345678-90", ts)
 	val := []byte("some-binary-data")
@@ -58,7 +58,7 @@ func TestDebugServer_Routing(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 
 	body, _ := io.ReadAll(resp.Body)
-	assert.Contains(t, string(body), "CHAT-LAB INSPECTOR")
+	assert.Contains(t, string(body), "FETCHY INSPECTOR")
 	assert.Contains(t, string(body), "analysis:test:123:id")
 }
 

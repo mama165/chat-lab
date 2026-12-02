@@ -1,8 +1,8 @@
 package event
 
 import (
-	"chat-lab/errors"
-	"chat-lab/observability"
+	"fetchy/errors"
+	"fetchy/observability"
 	"fmt"
 	"log/slog"
 )

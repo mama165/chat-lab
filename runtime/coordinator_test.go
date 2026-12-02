@@ -1,9 +1,9 @@
 package runtime
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/infrastructure/grpc/client"
+	"fetchy/domain"
+	"fetchy/domain/mimetypes"
+	"fetchy/infrastructure/grpc/client"
 	"context"
 	"io"
 	"log/slog"

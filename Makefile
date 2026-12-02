@@ -1,4 +1,4 @@
-APP_NAME    := chatlab
+APP_NAME    := fetchy
 GO          := go
 CONF        := internal/local.conf
 CMD_MASTER  := ./cmd/master
@@ -79,7 +79,7 @@ clean-db:
 
 ## lab: Run the full orchestrated ecosystem in Docker (with cleanup and formatting)
 lab: clean-db fmt
-		@echo "--- 🔬 Launching Chat-Lab Ecosystem in Docker (Lab Mode) ---"
+		@echo "--- 🔬 Launching Fetchy Ecosystem in Docker (Lab Mode) ---"
 		D_UID=$(D_UID) D_GID=$(D_GID) docker-compose up --build --abort-on-container-exit
 		@echo "--- 🧼 Post-execution cleanup & formatting ---"
 		@$(MAKE) fmt

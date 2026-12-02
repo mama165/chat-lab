@@ -1,8 +1,8 @@
 package workers
 
 import (
-	"chat-lab/contract"
-	"chat-lab/domain/event"
+	"fetchy/contract"
+	"fetchy/domain/event"
 	"context"
 	"log/slog"
 )

@@ -1,4 +1,4 @@
-module chat-lab
+module fetchy
 
 go 1.27.0
 

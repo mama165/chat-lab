@@ -1,7 +1,7 @@
 package catalog
 
 import (
-	"chat-lab/domain/query"
+	"fetchy/domain/query"
 	"context"
 	"hash/fnv"
 	"strings"

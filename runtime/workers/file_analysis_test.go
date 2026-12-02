@@ -1,12 +1,12 @@
 package workers
 
 import (
-	"chat-lab/contract"
-	"chat-lab/domain"
-	"chat-lab/domain/event"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/mocks"
-	"chat-lab/observability"
+	"fetchy/contract"
+	"fetchy/domain"
+	"fetchy/domain/event"
+	"fetchy/domain/mimetypes"
+	"fetchy/mocks"
+	"fetchy/observability"
 	"context"
 	"errors"
 	"io"

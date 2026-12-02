@@ -1,7 +1,7 @@
 package workers
 
 import (
-	"chat-lab/domain/analyzer"
+	"fetchy/domain/analyzer"
 	"context"
 	"log/slog"
 )

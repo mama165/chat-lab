@@ -1,14 +1,14 @@
 package runtime
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/analyzer"
-	"chat-lab/domain/event"
-	"chat-lab/infrastructure/storage"
-	"chat-lab/internal"
-	"chat-lab/observability"
-	"chat-lab/runtime/workers"
-	"chat-lab/services"
+	"fetchy/domain"
+	"fetchy/domain/analyzer"
+	"fetchy/domain/event"
+	"fetchy/infrastructure/storage"
+	"fetchy/internal"
+	"fetchy/observability"
+	"fetchy/runtime/workers"
+	"fetchy/services"
 	"context"
 	"io"
 	"log/slog"

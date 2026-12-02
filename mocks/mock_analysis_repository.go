@@ -10,7 +10,7 @@
 package mocks
 
 import (
-	storage "chat-lab/infrastructure/storage"
+	storage "fetchy/infrastructure/storage"
 	context "context"
 	reflect "reflect"
 

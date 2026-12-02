@@ -1,7 +1,7 @@
 package event
 
 import (
-	"chat-lab/domain"
+	"fetchy/domain"
 )
 
 const (

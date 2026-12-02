@@ -1,7 +1,7 @@
 package workers
 
 import (
-	"chat-lab/domain/event"
+	"fetchy/domain/event"
 	"context"
 	"log/slog"
 	"time"

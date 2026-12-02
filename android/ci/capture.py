@@ -1,4 +1,4 @@
-"""Drive ChatLab on an Android emulator and save a screenshot of each step.
+"""Drive Fetchy on an Android emulator and save a screenshot of each step.
 
 Run by the Android workflow, after the debug APK has been built. It installs the
 app, puts a small example library in its private storage, then opens each tab and
@@ -14,7 +14,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-PACKAGE = "com.example.chatlab"
+PACKAGE = "com.example.fetchy"
 LAUNCHER = "com.google.android.apps.nexuslauncher"
 HERE = os.path.dirname(os.path.abspath(__file__))
 APK = os.environ.get("APK", os.path.join(HERE, "..", "..", "ci-apk", "app-debug.apk"))

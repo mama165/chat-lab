@@ -1,10 +1,10 @@
 package services
 
 import (
-	"chat-lab/domain/analyzer"
-	"chat-lab/domain/event"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/mocks"
+	"fetchy/domain/analyzer"
+	"fetchy/domain/event"
+	"fetchy/domain/mimetypes"
+	"fetchy/mocks"
 	"context"
 	"log/slog"
 	"strings"

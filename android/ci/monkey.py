@@ -10,7 +10,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "screens")
-PACKAGE = "com.example.chatlab"
+PACKAGE = "com.example.fetchy"
 SEEDS = ["42", "7", "2026"]
 EVENTS = "2500"
 

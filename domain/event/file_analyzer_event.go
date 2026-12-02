@@ -1,8 +1,8 @@
 package event
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/mimetypes"
+	"fetchy/domain"
+	"fetchy/domain/mimetypes"
 	"time"
 
 	"github.com/google/uuid"
