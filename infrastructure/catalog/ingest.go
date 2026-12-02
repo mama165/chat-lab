@@ -2,10 +2,10 @@ package catalog
 
 import (
 	"bytes"
-	"fetchy/domain/query"
 	"context"
 	"encoding/json"
 	"errors"
+	"fetchy/domain/query"
 	"fmt"
 	"image"
 	_ "image/gif" // registers the GIF decoder

@@ -1,9 +1,9 @@
 package catalog
 
 import (
-	"fetchy/domain/query"
 	"context"
 	"encoding/json"
+	"fetchy/domain/query"
 	"os"
 	"slices"
 	"testing"

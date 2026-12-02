@@ -1,11 +1,11 @@
 package services
 
 import (
+	"context"
 	"fetchy/domain/analyzer"
 	"fetchy/domain/event"
 	"fetchy/domain/mimetypes"
 	"fetchy/mocks"
-	"context"
 	"log/slog"
 	"strings"
 	"testing"

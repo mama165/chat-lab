@@ -1,8 +1,8 @@
 package catalog
 
 import (
-	"fetchy/domain/query"
 	"context"
+	"fetchy/domain/query"
 	"fmt"
 	"math/rand/v2"
 	"os"

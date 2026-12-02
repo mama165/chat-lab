@@ -1,8 +1,8 @@
 package workers
 
 import (
-	"fetchy/domain/analyzer"
 	"context"
+	"fetchy/domain/analyzer"
 	"log/slog"
 )
 

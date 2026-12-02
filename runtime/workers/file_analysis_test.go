@@ -1,14 +1,14 @@
 package workers
 
 import (
+	"context"
+	"errors"
 	"fetchy/contract"
 	"fetchy/domain"
 	"fetchy/domain/event"
 	"fetchy/domain/mimetypes"
 	"fetchy/mocks"
 	"fetchy/observability"
-	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"sync/atomic"

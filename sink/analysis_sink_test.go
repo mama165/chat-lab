@@ -1,14 +1,14 @@
 package sink_test
 
 import (
+	"context"
+	"errors"
 	"fetchy/domain"
 	"fetchy/domain/event"
 	"fetchy/domain/mimetypes"
 	"fetchy/infrastructure/storage"
 	"fetchy/mocks"
 	"fetchy/sink"
-	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"testing"

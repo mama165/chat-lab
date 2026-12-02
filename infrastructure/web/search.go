@@ -1,9 +1,9 @@
 package web
 
 import (
+	"context"
 	"fetchy/domain/mimetypes"
 	"fetchy/infrastructure/storage"
-	"context"
 	"net/http"
 	"strconv"
 	"strings"

@@ -2,10 +2,10 @@
 package storage
 
 import (
+	"context"
 	"fetchy/domain"
 	"fetchy/domain/mimetypes"
 	pb "fetchy/proto/storage"
-	"context"
 	"fmt"
 	"log/slog"
 	"strings"

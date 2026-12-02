@@ -1,9 +1,9 @@
 package workers
 
 import (
+	"context"
 	"fetchy/domain/analyzer"
 	"fetchy/observability"
-	"context"
 	"fmt"
 	"io"
 	"log/slog"

@@ -14,6 +14,7 @@
 package e2e
 
 import (
+	"context"
 	"fetchy/domain"
 	"fetchy/domain/analyzer"
 	"fetchy/domain/event"
@@ -24,7 +25,6 @@ import (
 	"fetchy/runtime"
 	"fetchy/runtime/workers"
 	"fetchy/services"
-	"context"
 	"io"
 	"log/slog"
 	"net"

@@ -1,11 +1,11 @@
 package workers
 
 import (
+	"context"
 	"fetchy/contract"
 	"fetchy/domain"
 	"fetchy/domain/event"
 	"fetchy/observability"
-	"context"
 	"log/slog"
 	"time"
 

@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"context"
 	"fetchy/domain"
 	"fetchy/domain/analyzer"
 	"fetchy/domain/event"
@@ -9,7 +10,6 @@ import (
 	"fetchy/observability"
 	"fetchy/runtime/workers"
 	"fetchy/services"
-	"context"
 	"io"
 	"log/slog"
 	"os"
