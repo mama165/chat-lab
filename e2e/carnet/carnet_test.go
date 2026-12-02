@@ -12,8 +12,8 @@
 package carnet
 
 import (
-	"chat-lab/domain/query"
-	"chat-lab/infrastructure/catalog"
+	"fetchy/domain/query"
+	"fetchy/infrastructure/catalog"
 	"context"
 	"image"
 	"image/color"

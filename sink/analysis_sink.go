@@ -1,11 +1,11 @@
 package sink
 
 import (
-	"chat-lab/contract"
-	"chat-lab/domain"
-	"chat-lab/domain/event"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/infrastructure/storage"
+	"fetchy/contract"
+	"fetchy/domain"
+	"fetchy/domain/event"
+	"fetchy/domain/mimetypes"
+	"fetchy/infrastructure/storage"
 	"context"
 	"fmt"
 	"log/slog"

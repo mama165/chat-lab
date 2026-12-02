@@ -1,9 +1,9 @@
 services:
-  chat-lab:
+  fetchy:
     build:
       context: .
       dockerfile: app.Dockerfile
-    image: chat-lab-app
+    image: fetchy-app
     volumes:
       - .:/app
       - /tmp/badger:/tmp/badger

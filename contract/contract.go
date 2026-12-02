@@ -2,7 +2,7 @@
 package contract
 
 import (
-	"chat-lab/domain"
+	"fetchy/domain"
 	"context"
 	"reflect"
 )

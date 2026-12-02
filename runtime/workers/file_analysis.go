@@ -1,10 +1,10 @@
 package workers
 
 import (
-	"chat-lab/contract"
-	"chat-lab/domain"
-	"chat-lab/domain/event"
-	"chat-lab/observability"
+	"fetchy/contract"
+	"fetchy/domain"
+	"fetchy/domain/event"
+	"fetchy/observability"
 	"context"
 	"log/slog"
 	"time"

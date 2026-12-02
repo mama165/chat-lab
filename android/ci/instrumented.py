@@ -11,7 +11,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "screens")
-RUNNER = "com.example.chatlab.test/androidx.test.runner.AndroidJUnitRunner"
+RUNNER = "com.example.fetchy.test/androidx.test.runner.AndroidJUnitRunner"
 
 
 def main():

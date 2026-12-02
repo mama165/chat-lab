@@ -19,8 +19,8 @@ package main
 
 import (
 	"bufio"
-	"chat-lab/domain/query"
-	"chat-lab/infrastructure/catalog"
+	"fetchy/domain/query"
+	"fetchy/infrastructure/catalog"
 	"context"
 	"encoding/json"
 	"flag"

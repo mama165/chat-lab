@@ -2,9 +2,9 @@
 package storage
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/mimetypes"
-	pb "chat-lab/proto/storage"
+	"fetchy/domain"
+	"fetchy/domain/mimetypes"
+	pb "fetchy/proto/storage"
 	"context"
 	"fmt"
 	"log/slog"

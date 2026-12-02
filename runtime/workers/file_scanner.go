@@ -1,9 +1,9 @@
 package workers
 
 import (
-	"chat-lab/domain/analyzer"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/observability"
+	"fetchy/domain/analyzer"
+	"fetchy/domain/mimetypes"
+	"fetchy/observability"
 	"context"
 	"log/slog"
 	"os"

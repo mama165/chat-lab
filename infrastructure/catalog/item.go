@@ -8,7 +8,7 @@
 package catalog
 
 import (
-	"chat-lab/domain/query"
+	"fetchy/domain/query"
 	"fmt"
 	"slices"
 	"time"

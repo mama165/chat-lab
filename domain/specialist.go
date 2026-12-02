@@ -1,6 +1,6 @@
 package domain
 
-import "chat-lab/domain/mimetypes"
+import "fetchy/domain/mimetypes"
 
 // Category defines the type of content being processed by a specialist.
 type Category string

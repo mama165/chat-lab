@@ -1,8 +1,8 @@
 package workers
 
 import (
-	"chat-lab/domain/event"
-	"chat-lab/mocks"
+	"fetchy/domain/event"
+	"fetchy/mocks"
 	"context"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"

@@ -1,9 +1,9 @@
 package workers
 
 import (
-	"chat-lab/contract"
-	"chat-lab/domain/event"
-	"chat-lab/errors"
+	"fetchy/contract"
+	"fetchy/domain/event"
+	"fetchy/errors"
 	"context"
 	"fmt"
 	"log/slog"

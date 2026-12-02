@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.chatlab"
+    namespace = "com.example.fetchy"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.chatlab"
+        applicationId = "com.example.fetchy"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

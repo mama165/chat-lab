@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"chat-lab/domain/mimetypes"
+	"fetchy/domain/mimetypes"
 	"context"
 	"fmt"
 	"testing"

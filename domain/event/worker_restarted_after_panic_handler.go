@@ -1,7 +1,7 @@
 package event
 
 import (
-	"chat-lab/errors"
+	"fetchy/errors"
 	"fmt"
 	"log/slog"
 	"sync"

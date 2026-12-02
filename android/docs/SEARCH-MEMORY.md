@@ -119,7 +119,7 @@ the analysis or the folders page still have to be checked.
    result: it lists objects by size and by class.
 3. To know what was present during a crash, keep the saved **Logcat** (`Save Logcat to File`), with the
    `FATAL EXCEPTION` lines and the stack.
-4. The app's journal (`ChatLab/diagnostics`) already contains `searchRank` (duration, number of photos,
+4. The app's journal (`Fetchy/diagnostics`) already contains `searchRank` (duration, number of photos,
    number of results) and `searchTimeout`. It does not record memory use yet.
 
 ## 8. Options, not implemented

@@ -1,6 +1,6 @@
 package domain
 
-import "chat-lab/domain/mimetypes"
+import "fetchy/domain/mimetypes"
 
 // FileID identifies a scanned file across the pipeline (scan, storage, analysis).
 type FileID string

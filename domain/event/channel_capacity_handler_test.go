@@ -2,7 +2,7 @@ package event
 
 import (
 	"bytes"
-	"chat-lab/observability"
+	"fetchy/observability"
 	"log/slog"
 	"testing"
 	"time"

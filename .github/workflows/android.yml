@@ -62,7 +62,7 @@ jobs:
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: chatlab-debug-apk
+          name: fetchy-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -70,7 +70,7 @@ jobs:
       - name: Upload the interface tests APK
         uses: actions/upload-artifact@v4
         with:
-          name: chatlab-test-apk
+          name: fetchy-test-apk
           path: android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
           retention-days: 3
@@ -90,13 +90,13 @@ jobs:
       - name: Get the APK built by the previous job
         uses: actions/download-artifact@v4
         with:
-          name: chatlab-debug-apk
+          name: fetchy-debug-apk
           path: ci-apk
 
       - name: Get the interface tests APK
         uses: actions/download-artifact@v4
         with:
-          name: chatlab-test-apk
+          name: fetchy-test-apk
           path: ci-test-apk
 
       - name: Allow the emulator to use KVM
@@ -136,7 +136,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chatlab-screenshots
+          name: fetchy-screenshots
           path: android/ci/screens
           if-no-files-found: error
           retention-days: 14

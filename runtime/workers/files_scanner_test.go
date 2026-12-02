@@ -1,8 +1,8 @@
 package workers
 
 import (
-	"chat-lab/domain/analyzer"
-	"chat-lab/observability"
+	"fetchy/domain/analyzer"
+	"fetchy/observability"
 	"context"
 	"fmt"
 	"io"

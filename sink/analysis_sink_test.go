@@ -1,12 +1,12 @@
 package sink_test
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/event"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/infrastructure/storage"
-	"chat-lab/mocks"
-	"chat-lab/sink"
+	"fetchy/domain"
+	"fetchy/domain/event"
+	"fetchy/domain/mimetypes"
+	"fetchy/infrastructure/storage"
+	"fetchy/mocks"
+	"fetchy/sink"
 	"context"
 	"errors"
 	"io"

@@ -1,4 +1,4 @@
-name: Chat-Lab CI
+name: Fetchy CI
 
 on:
   push:

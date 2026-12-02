@@ -1,9 +1,9 @@
 package client
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/mimetypes"
-	pb "chat-lab/proto/specialist"
+	"fetchy/domain"
+	"fetchy/domain/mimetypes"
+	pb "fetchy/proto/specialist"
 	"context"
 	"os"
 	"time"

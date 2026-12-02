@@ -1,8 +1,8 @@
 package main
 
 import (
-	"chat-lab/infrastructure/storage"
-	pb "chat-lab/proto/storage"
+	"fetchy/infrastructure/storage"
+	pb "fetchy/proto/storage"
 	"flag"
 	"fmt"
 	"log"

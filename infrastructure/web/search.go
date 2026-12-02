@@ -1,8 +1,8 @@
 package web
 
 import (
-	"chat-lab/domain/mimetypes"
-	"chat-lab/infrastructure/storage"
+	"fetchy/domain/mimetypes"
+	"fetchy/infrastructure/storage"
 	"context"
 	"net/http"
 	"strconv"

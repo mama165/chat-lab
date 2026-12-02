@@ -2,7 +2,7 @@ package catalog
 
 import (
 	"bytes"
-	"chat-lab/domain/query"
+	"fetchy/domain/query"
 	"context"
 	"encoding/json"
 	"errors"

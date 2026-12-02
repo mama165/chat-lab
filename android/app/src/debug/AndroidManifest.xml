@@ -7,8 +7,8 @@
             sélecteur de dossiers d'Android. Absent de la version release.
         -->
         <provider
-            android:name="com.example.chatlab.TestDocumentsProvider"
-            android:authorities="com.example.chatlab.testdocuments"
+            android:name="com.example.fetchy.TestDocumentsProvider"
+            android:authorities="com.example.fetchy.testdocuments"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS" />

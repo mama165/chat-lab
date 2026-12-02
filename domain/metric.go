@@ -1,6 +1,6 @@
 package domain
 
-import "chat-lab/domain/mimetypes"
+import "fetchy/domain/mimetypes"
 
 type Metric string
 

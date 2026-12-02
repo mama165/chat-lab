@@ -15,8 +15,8 @@
 package vision
 
 import (
-	"chat-lab/domain/query"
-	"chat-lab/infrastructure/catalog"
+	"fetchy/domain/query"
+	"fetchy/infrastructure/catalog"
 	"context"
 	"encoding/json"
 	"fmt"

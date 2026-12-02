@@ -2,8 +2,8 @@
 package web
 
 import (
-	"chat-lab/domain"
-	"chat-lab/observability"
+	"fetchy/domain"
+	"fetchy/observability"
 	"encoding/json"
 	"net/http"
 )

@@ -1,10 +1,10 @@
 package web
 
 import (
-	"chat-lab/domain"
-	"chat-lab/domain/mimetypes"
-	"chat-lab/infrastructure/storage"
-	"chat-lab/observability"
+	"fetchy/domain"
+	"fetchy/domain/mimetypes"
+	"fetchy/infrastructure/storage"
+	"fetchy/observability"
 	"context"
 	"encoding/json"
 	"errors"
