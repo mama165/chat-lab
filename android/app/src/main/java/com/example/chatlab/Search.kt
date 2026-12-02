@@ -1255,10 +1255,7 @@ private fun ResultTile(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(16.dp))
-                // In sorting mode a tap on the photo does nothing: only the arrows and the cross answer.
-                .pointerInput(sorting, pending != null) {
-                    if (sorting || pending != null) detectTapGestures { }
-                },
+
         ) {
             GridThumb(
                 location = entry.source.ifBlank { entry.path },
