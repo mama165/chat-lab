@@ -30,6 +30,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Tilt prototypes, kept apart: opened from Paramètres, fixed upright so leaning does not turn the screen. -->
+        <activity
+            android:name=".prototype.PrototypeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Android"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
         <service
             android:name=".AnalysisService"
             android:exported="false"

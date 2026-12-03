@@ -92,6 +92,8 @@ fun SettingsPage(
         Divider()
         Block { ShortQueryRow() }
         Divider()
+        Block { PrototypesRow() }
+        Divider()
         WipeSection(dataVersion = dataVersion, onWiped = onWiped)
         Spacer16()
     }
@@ -118,6 +120,21 @@ private fun ShortQueryRow() {
             fontSize = 12.sp,
             color = Palette.Muted,
         )
+    }
+}
+
+/** Opens the tilt prototypes, a separate screen with sample photos. */
+@Composable
+private fun PrototypesRow() {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxWidth().clickable {
+            context.startActivity(android.content.Intent(context, com.example.fetchy.prototype.PrototypeActivity::class.java))
+        },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("Prototypes · inclinaison ›", fontSize = 15.sp, color = Palette.Accent)
+        Text("Cinq idées à essayer en penchant le téléphone, sur des photos d'exemple.", fontSize = 12.sp, color = Palette.Muted)
     }
 }
 
